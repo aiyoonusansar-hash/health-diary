@@ -540,7 +540,7 @@ function vMe(){
  h+='</div>';
  // sync & AI
  const signed=FB&&FB.user;
- h+=`<div class="sec"><h2>Sync & photo AI</h2></div><div class="card">`;
+ h+=`<div class="sec" id="synccard"><h2>Sync & photo AI</h2></div><div class="card">`;
  if(!cfg.fb)h+=`<div class="sub" style="margin-bottom:10px">Connect your free Firebase project to sync with ${esc(P(st.pid==='ansar'?'shahana':'ansar').name)} and turn on photo-to-calories. The app works fully on this phone without it.</div>`;
  if(cfg.fb)h+=`<div class="row"><div class="t"><b>${signed?'Signed in':'Not signed in'}</b><span>${signed?esc(FB.user.email||''):'Firebase project: '+esc(cfg.fb.projectId||'')}</span></div></div>${signed?'<button class="ghost" data-act="signout">Sign out</button>':'<button class="primary acc" data-act="signin">Sign in with Google</button>'}`;
  h+=`<details style="margin-top:12px"${cfg.fb?'':' open'}><summary style="font-weight:700;cursor:pointer">Firebase settings</summary><div class="field" style="margin-top:10px"><label for="fbcfg">Paste your Firebase web config</label><textarea id="fbcfg" class="code" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; };">${esc(cfg.fb?JSON.stringify(cfg.fb,null,1):'')}</textarea></div>
@@ -605,14 +605,23 @@ function walkSheet(){const w=getDay().walk;st.wmin=w?.min||120;
  openSheet(`<h3>Walking</h3><div class="field"><label>How long?</label><div class="quick" style="margin-top:0">${[30,45,60,90,120,150].map(m=>`<button class="chip${m===st.wmin?' on':''}" data-act="wpick" data-m="${m}">${fmtMin(m)}</button>`).join('')}</div></div>
  <div class="grid2" style="margin:0"><div class="field"><label for="wm">Minutes</label><input id="wm" type="number" inputmode="numeric" value="${st.wmin}"></div><div class="field"><label for="ws">Steps (optional)</label><input id="ws" type="number" inputmode="numeric" value="${w?.steps||''}" placeholder="e.g. 12000"></div></div>
  <div class="note" style="margin-top:-4px">Calories are worked out from your weight and walking time. Copy steps from Samsung Health or Google Fit if you like.</div><button class="primary acc" data-act="savewalk">Save walk</button>${w?'<button class="ghost" data-act="delwalk">Remove walk</button>':''}`)}
-function foodSheet(){const p=P();st.meal=autoMeal(p);
+function foodSheet(){const p=P();st.meal=autoMeal(p);st.added=[];
  const freq={};daysOf(st.pid).forEach(d=>(d.food||[]).forEach(f=>{const k=f.name+'|'+(f.portion||'');freq[k]=freq[k]||{...f,c:0};freq[k].c++}));
  st.usual=Object.values(freq).sort((a,b)=>b.c-a.c).slice(0,8);
+ const ai=aiReady();
  openSheet(`<h3>Add food</h3><div class="field"><label>Meal</label>${chips('meal',mealsFor(p),st.meal)}</div>
- <button class="primary acc" data-act="snap" style="margin:0 0 14px">${I.cam}Snap your plate</button>
- <div class="field"><label for="ftxt">Or type what you ate</label><textarea id="ftxt" placeholder="2 dosa with sambar and a karak chai"></textarea><button class="ghost" data-act="aitext">Work out calories</button><div id="aiout"></div></div>
- ${st.usual.length?`<div class="field"><label>Your usual</label><div class="quick" style="margin-top:0">${st.usual.map((u,i)=>`<button class="chip" data-act="addusual" data-i="${i}">${esc(u.name)} · ${Math.round(u.kcal)}</button>`).join('')}</div></div>`:''}
- <div class="field"><label for="fq">Common foods</label><input id="fq" type="search" placeholder="Search puttu, biryani, chapati…"></div><div class="list" id="flist">${foodList('')}</div>`)}
+ <div id="fadded"></div>
+ ${ai?`<button class="primary acc" data-act="snap" style="margin:0 0 14px">${I.cam}Snap your plate</button>
+ <div class="field"><label for="ftxt">Or type what you ate</label><textarea id="ftxt" placeholder="2 dosa with sambar and a karak chai"></textarea><button class="ghost" data-act="aitext">Work out calories</button><div id="aiout"></div></div>`:''}
+ ${st.usual.length?`<div class="field"><label>Your usual (tap to add)</label><div class="quick" style="margin-top:0">${st.usual.map((u,i)=>`<button class="chip" data-act="addusual" data-i="${i}">${esc(u.name)} · ${Math.round(u.kcal)}</button>`).join('')}</div></div>`:''}
+ <div class="field"><label for="fq">Common foods (tap + to add)</label><input id="fq" type="search" placeholder="Search puttu, biryani, chapati…"></div><div class="list" id="flist">${foodList('')}</div>
+ <div class="field" style="margin-top:18px"><label>Not in the list? Add your own</label><input id="fn" type="text" placeholder="Food name, e.g. Chicken mandi">
+ <div class="grid2" style="margin:8px 0 0"><input id="fk" type="number" inputmode="numeric" placeholder="Calories (kcal)" aria-label="Calories"><input id="fc" type="number" inputmode="numeric" placeholder="Carbs g (optional)" aria-label="Carbs"></div>
+ <input id="fp" type="text" placeholder="Portion (optional), e.g. 1 plate" style="margin-top:8px"><button class="ghost" data-act="savecustom">Save this food</button></div>
+ ${ai?'':'<div class="note" style="margin:-4px 0 10px">Photo and typing estimates turn on after the Firebase setup in Me → Sync & photo AI.</div>'}
+ <div style="position:sticky;bottom:-24px;background:var(--card);padding:10px 0 4px;margin-top:6px"><button class="primary" data-act="close">Done</button></div>`)}
+function paintAdded(){const el=$('#fadded');if(!el)return;if(!st.added?.length){el.innerHTML='';return}
+ el.innerHTML=`<div class="insight" style="margin:0 0 14px"><b>Added to ${esc(st.meal)}:</b> ${st.added.map(x=>esc(x.name)+' ('+Math.round(x.kcal)+')').join(', ')} · <b>${Math.round(st.added.reduce((a,x)=>a+x.kcal,0))} kcal</b></div>`}
 function foodList(q){q=q.toLowerCase();return FOODS.map((f,i)=>({f,i})).filter(x=>x.f[0].toLowerCase().includes(q)).map(({f,i})=>`<div class="row"><div class="t"><b>${esc(f[0])}</b><span>${esc(f[1])} · ${f[3]} g carbs</span></div><div class="n">${f[2]}</div><button class="del" style="color:var(--acc)" data-act="addfood" data-i="${i}" aria-label="Add ${esc(f[0])}">${I.plus}</button></div>`).join('')||'<div class="empty">No match. Try typing it above.</div>'}
 function medSheet(pre){st.mt='Morning';openSheet(`<h3>Add medicine</h3><div class="field"><label for="mn">Name</label><input id="mn" type="text" value="${esc(pre?.name||'')}" placeholder="Medicine name"></div><div class="field"><label for="md">Dose</label><input id="md" type="text" value="${esc(pre?.dose||'')}" placeholder="e.g. 500 mg, 1 tablet"></div><div class="field"><label>Times</label>${chips('mt',['Morning','Afternoon','Night','Morning + Night'],'Morning')}</div><div class="field"><label for="mtx">Or exact times</label><input id="mtx" type="text" placeholder="08:00, 20:00"></div><button class="primary acc" data-act="savemed">Save medicine</button>`)}
 
@@ -626,7 +635,7 @@ Look at the photo and decide what it shows. Reply with ONLY one JSON object, in 
 {"type":"medicine","name":"Glycomet","dose":"500 mg"}
 {"type":"other","message":"short description of what you see"}
 Rules: for food, list each distinct dish visible with a realistic portion estimated from the photo (plate size, utensils). You know Kerala, South Indian, Arabic, Gulf and common international dishes. kcal and carbs (grams) are numbers for the portion shown. For a glucose meter or weighing scale, read the number exactly as displayed; give unit "mmol/L" if the meter shows mmol/L; convert pounds to kg. For medicine, read the brand name and strength from the box or strip. No medical advice.`;
-function needAI(){openSheet(`<h3>Turn on photo reading</h3><p class="sub">${navigator.onLine?'Photo-to-calories uses Google Gemini through your free Firebase project. Add your Firebase settings in Me → Sync & photo AI.':'You are offline. Photo reading needs the internet. You can still pick foods from the list.'}</p>${navigator.onLine?'<button class="primary" data-act="tab" data-t="me">Open settings</button>':''}<button class="ghost" data-act="food">Add food manually</button>`)}
+function needAI(){openSheet(`<h3>Turn on photo reading</h3><p class="sub">${navigator.onLine?'Photo-to-calories needs a one-time setup: your free Firebase project (Part 2 and 3 of the setup guide). Until then, add food from the list or type your own.':'You are offline. Photo reading needs the internet. You can still pick foods from the list.'}</p>${navigator.onLine?'<button class="primary" data-act="opensync">Open photo settings</button>':''}<button class="ghost" data-act="food">Add food manually</button>`)}
 async function runSnap(file){
  const url=URL.createObjectURL(file);aiCancelled=false;
  openSheet(`<img class="photo" src="${url}" alt="Your photo"><div class="think"><span class="spin"></span>Looking at your photo…</div><button class="ghost" data-act="close">Cancel</button>`);
@@ -685,8 +694,11 @@ const A={
  delwalk:()=>{const d=getDay();d.walk=null;saveDay(d);closeSheet()},
  water:d=>{const x=getDay();x.water=Math.max(0,(x.water||0)+(+d.n));saveDay(x)},
  delfood:d=>{const x=getDay();x.food=x.food.filter(f=>f.id!==d.id);saveDay(x)},
- addfood:d=>{const f=FOODS[+d.i];addFoods([{name:f[0],portion:f[1],kcal:f[2],carbs:f[3]}]);toast(f[0]+' added')},
- addusual:d=>{const u=st.usual[+d.i];addFoods([{name:u.name,portion:u.portion,kcal:u.kcal,carbs:u.carbs}]);toast(u.name+' added')},
+ addfood:(d,b)=>{const f=FOODS[+d.i];addFoods([{name:f[0],portion:f[1],kcal:f[2],carbs:f[3]}]);toast(f[0]+' saved');if(b){b.innerHTML=I.check;b.style.color='var(--ok)';setTimeout(()=>{b.innerHTML=I.plus;b.style.color='var(--acc)'},1200)}},
+ addusual:d=>{const u=st.usual[+d.i];addFoods([{name:u.name,portion:u.portion,kcal:u.kcal,carbs:u.carbs}]);toast(u.name+' saved')},
+ savecustom:()=>{const n=$('#fn').value.trim(),k=num($('#fk').value);if(!n){toast('Type the food name');return}if(k==null||k<0){toast('Enter the calories');return}
+  addFoods([{name:n.slice(0,60),portion:$('#fp').value.trim().slice(0,40),kcal:Math.round(k),carbs:num($('#fc').value)}]);['fn','fk','fc','fp'].forEach(i=>$('#'+i).value='');toast(n+' saved')},
+ opensync:()=>{st.tab='me';closeSheet();render();setTimeout(()=>{const s=$('#synccard');if(s){document.querySelector('#synccard + .card details')?.setAttribute('open','');s.scrollIntoView({behavior:'smooth',block:'start'})}},60)},
  aitext:async()=>{const t=$('#ftxt').value.trim();if(!t){toast('Type what you ate');return}
   if(!aiReady()){needAI();return}
   const out=$('#aiout');out.innerHTML='<div class="think"><span class="spin"></span>Working it out…</div>';
@@ -727,7 +739,7 @@ const A={
 };
 function setWalk(min,steps){const d=getDay(),kg=lastWeight()?.weight||75;
  d.walk={min:Math.round(min),steps:steps?Math.round(steps):null,kcal:Math.round(3.5*kg*min/60)};saveDay(d);toast(fmtMin(Math.round(min))+' walk saved')}
-function addFoods(list){const d=getDay(),t=nowHM(),m=st.meal||autoMeal(P());list.forEach(f=>d.food.push({id:uid(),meal:m,t,...f}));saveDay(d)}
+function addFoods(list){const d=getDay(),t=nowHM(),m=st.meal||autoMeal(P());list.forEach(f=>{d.food.push({id:uid(),meal:m,t,...f});(st.added=st.added||[]).push(f)});saveDay(d);paintAdded()}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
 document.addEventListener('input',e=>{if(e.target.id==='fq')$('#flist').innerHTML=foodList(e.target.value)});

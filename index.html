@@ -418,7 +418,8 @@ function vToday(){
  h+=`<div class="sec"><h2>Food</h2><button class="add" data-act="food">${I.plus}Add</button></div><div class="card">`;
  if(!d.food.length)h+=`<div class="empty">Nothing logged yet. Tap the camera to snap your plate.</div>`;
  allMeals.forEach(m=>{const fs=d.food.filter(f=>f.meal===m);if(!fs.length)return;
-  h+=`<div class="meal">${esc(m)} · ${Math.round(fs.reduce((a,f)=>a+(+f.kcal||0),0))} kcal</div>`+fs.map(f=>`<div class="row"><div class="t"><b>${esc(f.name)}</b><span>${esc(f.portion||'')}${f.carbs!=null?' · '+Math.round(f.carbs)+' g carbs':''}</span></div><div class="n">${Math.round(f.kcal)}</div><button class="del" data-act="delfood" data-id="${esc(f.id)}" aria-label="Remove">${I.trash}</button></div>`).join('')});
+  {const mc=fs.reduce((a,f)=>a+(+f.carbs||0),0),im=impact(mc);h+=`<div class="meal" style="display:flex;align-items:center;gap:6px">${esc(m)} · ${Math.round(fs.reduce((a,f)=>a+(+f.kcal||0),0))} kcal <span style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:${im.c}"><span class="dot" style="background:${im.c};width:8px;height:8px"></span>${im.l} sugar · ${Math.round(mc)} g</span></div>`}
+  h+=''+fs.map(f=>`<div class="row"><div class="t"><b>${esc(f.name)}</b><span>${esc(f.portion||'')}${f.carbs!=null?' · '+Math.round(f.carbs)+' g carbs':''}</span></div><div class="n">${Math.round(f.kcal)}</div><button class="del" data-act="delfood" data-id="${esc(f.id)}" aria-label="Remove">${I.trash}</button></div>`).join('')});
  h+='</div>';
  // walking
  const w=d.walk;
@@ -467,6 +468,35 @@ function sugarStats(pid,n){const p=P(pid);
  return {all,f:avg(all.filter(s=>isFastingSlot(s.slot)).map(s=>s.v)),po:avg(all.filter(s=>isPost(s.slot)).map(s=>s.v)),
   inr:all.length?Math.round(100*all.filter(s=>status(s.v,s.slot,p)[0]==='In range').length/all.length):null,
   a1c:a90.length>=14?((avg(a90)+46.7)/28.7).toFixed(1):null,n90:a90.length}}
+/* ---------- smart plate score ---------- */
+function impact(c){return c<30?{l:'Low',c:'var(--ok)'}:c<=60?{l:'Medium',c:'var(--warn)'}:{l:'High',c:'var(--bad)'}}
+const SWAPS=[[/biryani|mandi|kabsa|majboos|pulao|fried rice/i,'Have half a plate and fill the rest with salad or raita (about 35 g fewer carbs).'],
+[/parotta|paratha|porotta/i,'Swap each parotta for a chapati (about 17 g fewer carbs each).'],
+[/rice/i,'Swap half the rice for thoran, avial or salad (about 22 g fewer carbs per ½ cup).'],
+[/puttu/i,'Have half the puttu with extra kadala or an egg (about 20 g fewer carbs).'],
+[/appam|dosa|idli|idiyappam|upma/i,'Have one piece less and add an egg or more sambar (about 15 g fewer carbs).'],
+[/juice|soft drink|soda|cola/i,'Eat the whole fruit or drink water instead (slower sugar rise).'],
+[/karak|chai|tea|coffee/i,'Ask for it without sugar (about 15 g fewer carbs).'],
+[/dates/i,'Keep it to 2 dates (about 6 g fewer carbs).'],
+[/oats/i,'Skip honey and sweet fruit toppings, or use a few berries (about 10 g fewer carbs).'],
+[/samosa|pazham pori|unniyappam|puffs|fries|chips/i,'Keep fried snacks to one piece, or swap for roasted chana.'],
+[/banana|mango/i,'Have half, or swap for an apple or guava.'],
+[/bread|bun|kubz|khubz|naan|roti/i,'Have one piece less and add more vegetables or protein.'],
+[/sweet|payasam|halwa|cake|ice cream|kunafa|dessert/i,'Share it or keep it to a few spoons after your main meal.']];
+function swapFor(items){const s=[...items].sort((a,b)=>(b.carbs||0)-(a.carbs||0));for(const it of s){if((it.carbs||0)<15)break;for(const [re,t] of SWAPS)if(re.test(it.name))return t}return ''}
+function foodHistory(pid){const p=P(pid),m={};
+ daysOf(pid).filter(d=>d.date>addDays(today(),-120)).forEach(d=>(d.sugar||[]).forEach(s=>{const meal=POST_MEAL[s.slot];if(!meal)return;
+  [...new Set((d.food||[]).filter(f=>f.meal===meal).map(f=>f.name.toLowerCase()))].forEach(n=>{(m[n]=m[n]||[]).push(s.v)})}));return m}
+function plateBox(items,aiSwap){const p=P(),carbs=items.reduce((a,x)=>a+(x.carbs||0),0);if(!items.length)return '';
+ const im=impact(carbs),sw=(carbs>=30&&(aiSwap||swapFor(items)))||'';let per='';
+ if(p.sugarOn){const hist=foodHistory(st.pid),lines=[];
+  items.forEach(it=>{const r=hist[it.name.toLowerCase()];if(!r||r.length<2)return;const a=avg(r);
+   lines.push(a>p.pHi?`<b style="color:var(--bad)">${esc(it.name)}</b>: your after-meal sugar averaged ${toU(a,p)} (${r.length} times). Go easy.`:`<b style="color:var(--ok)">${esc(it.name)}</b>: usually fine for you (avg ${toU(a,p)}).`)});
+  per=lines.slice(0,3).join('<br>')}
+ return `<div style="border-radius:16px;padding:12px 14px;margin:0 0 14px;background:color-mix(in srgb,${im.c} 12%,var(--card));border:1px solid color-mix(in srgb,${im.c} 40%,transparent)">
+ <div style="display:flex;align-items:center;gap:8px;font-weight:800"><span class="dot" style="background:${im.c};width:12px;height:12px"></span>${im.l} sugar impact <span style="font-weight:600;color:var(--mute)">· ${Math.round(carbs)} g carbs</span></div>
+ ${sw?`<div style="margin-top:6px;font-size:14px"><b>Try:</b> ${esc(sw)}</div>`:carbs<30?'<div style="margin-top:6px;font-size:14px">Good choice. This meal is light on carbs.</div>':''}
+ ${per?`<div style="margin-top:8px;font-size:13px">${per}</div>`:''}</div>`}
 function spikeFoods(pid){const p=P(pid),hi={},tot={};
  daysOf(pid).filter(d=>d.date>addDays(today(),-90)).forEach(d=>(d.sugar||[]).forEach(s=>{const meal=POST_MEAL[s.slot];if(!meal)return;
   const names=[...new Set((d.food||[]).filter(f=>f.meal===meal).map(f=>f.name))];
@@ -553,7 +583,7 @@ function vMe(){
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
  h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
- <div class="note" style="padding:0 4px">App version 9 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ <div class="note" style="padding:0 4px">App version 10 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
 
@@ -628,15 +658,16 @@ function foodSheet(){const p=P();st.meal=autoMeal(p);st.added=[];
  ${ai?'':'<div class="note" style="margin:-4px 0 10px">Photo and typing estimates turn on after the Firebase setup in Me → Sync & photo AI.</div>'}
  <div style="position:sticky;bottom:-24px;background:var(--card);padding:10px 0 4px;margin-top:6px"><button class="primary" data-act="close">Done</button></div>`)}
 function paintAdded(){const el=$('#fadded');if(!el)return;if(!st.added?.length){el.innerHTML='';return}
- el.innerHTML=`<div class="insight" style="margin:0 0 14px"><b>Added to ${esc(st.meal)}:</b> ${st.added.map(x=>esc(x.name)+' ('+Math.round(x.kcal)+')').join(', ')} · <b>${Math.round(st.added.reduce((a,x)=>a+x.kcal,0))} kcal</b></div>`}
-function foodList(q){q=q.toLowerCase();return FOODS.map((f,i)=>({f,i})).filter(x=>x.f[0].toLowerCase().includes(q)).map(({f,i})=>`<div class="row"><div class="t"><b>${esc(f[0])}</b><span>${esc(f[1])} · ${f[3]} g carbs</span></div><div class="n">${f[2]}</div><button class="del" style="color:var(--acc)" data-act="addfood" data-i="${i}" aria-label="Add ${esc(f[0])}">${I.plus}</button></div>`).join('')||'<div class="empty">No match. Try typing it above.</div>'}
+ const md=getDay().food.filter(f=>f.meal===st.meal).map(f=>({name:f.name,carbs:+f.carbs||0}));
+ el.innerHTML=plateBox(md)+`<div class="insight" style="margin:0 0 14px"><b>Added to ${esc(st.meal)}:</b> ${st.added.map(x=>esc(x.name)+' ('+Math.round(x.kcal)+')').join(', ')} · <b>${Math.round(st.added.reduce((a,x)=>a+x.kcal,0))} kcal</b></div>`}
+function foodList(q){q=q.toLowerCase();return FOODS.map((f,i)=>({f,i})).filter(x=>x.f[0].toLowerCase().includes(q)).map(({f,i})=>`<div class="row"><span class="dot" style="background:${f[3]<15?'var(--ok)':f[3]<=35?'var(--warn)':'var(--bad)'}" title="Sugar impact"></span><div class="t"><b>${esc(f[0])}</b><span>${esc(f[1])} · ${f[3]} g carbs</span></div><div class="n">${f[2]}</div><button class="del" style="color:var(--acc)" data-act="addfood" data-i="${i}" aria-label="Add ${esc(f[0])}">${I.plus}</button></div>`).join('')||'<div class="empty">No match. Try typing it above.</div>'}
 function medSheet(pre){st.mt='Morning';openSheet(`<h3>Add medicine</h3><div class="field"><label for="mn">Name</label><input id="mn" type="text" value="${esc(pre?.name||'')}" placeholder="Medicine name"></div><div class="field"><label for="md">Dose</label><input id="md" type="text" value="${esc(pre?.dose||'')}" placeholder="e.g. 500 mg, 1 tablet"></div><div class="field"><label>Times</label>${chips('mt',['Morning','Afternoon','Night','Morning + Night'],'Morning')}</div><div class="field"><label for="mtx">Or exact times</label><input id="mtx" type="text" placeholder="08:00, 20:00"></div><button class="primary acc" data-act="savemed">Save medicine</button>`)}
 
 /* ================= snap ================= */
 let aiCancelled=false,lastFood=null;
 const SNAP_PROMPT=`You are the photo reader inside a personal diabetes and weight-loss diary used by a Kerala (South Indian) couple living in Dubai.
 Look at the photo and decide what it shows. Reply with ONLY one JSON object, in one of these shapes:
-{"type":"food","items":[{"name":"Puttu","portion":"1 piece (~150 g)","kcal":200,"carbs":42}],"note":"one short line on what was hard to judge"}
+{"type":"food","items":[{"name":"Puttu","portion":"1 piece (~150 g)","kcal":200,"carbs":42}],"note":"one short line on what was hard to judge","swap":"one short practical swap to lower the sugar impact of this plate, or empty if already low-carb"}
 {"type":"glucometer","value":132,"unit":"mg/dL"}
 {"type":"scale","kg":82.4}
 {"type":"medicine","name":"Glycomet","dose":"500 mg"}
@@ -655,14 +686,15 @@ function handleSnap(r,url){
   sugarSheet({v,slot:autoSlot(p)});toast('Read '+toU(v,p)+' '+p.unit+'. Check and save.');return}
  if(r?.type==='scale'&&num(r.kg)){weightSheet(num(r.kg));toast('Read '+num(r.kg).toFixed(1)+' kg. Check and save.');return}
  if(r?.type==='medicine'&&r.name){medSheet({name:String(r.name),dose:String(r.dose||'')});return}
- if(r?.type==='food'&&Array.isArray(r.items)&&r.items.length){showFood(r.items,r.note,img);return}
+ if(r?.type==='food'&&Array.isArray(r.items)&&r.items.length){showFood(r.items,r.note,img,r.swap);return}
  openSheet(`${img}<h3>Not sure what this is</h3><p class="sub">${esc(r?.message||'Try a photo of a plate, glucose meter, scale or medicine box.')}</p><button class="primary" data-act="snap">Try another photo</button>`)}
-function showFood(items,note,img=''){
+function showFood(items,note,img='',swap=''){st.aiswap=swap?String(swap).slice(0,160):'';
  lastFood=items.slice(0,12).map(x=>({name:String(x.name||'Food').slice(0,60),portion:String(x.portion||'').slice(0,60),kcal:num(x.kcal)||0,carbs:num(x.carbs)||0,on:true}));
  st.mult=1;st.meal=st.meal||autoMeal(P());st.fnote=note?String(note):'';st.fimg=img;paintFood()}
 function paintFood(){
  const p=P(),on=lastFood.filter(x=>x.on),tot=on.reduce((a,x)=>a+x.kcal,0)*st.mult,tc=on.reduce((a,x)=>a+x.carbs,0)*st.mult;
- openSheet(`${st.fimg}<h3>${Math.round(tot)} kcal · ${Math.round(tc)} g carbs</h3>
+ const scaled=on.map(x=>({name:x.name,carbs:x.carbs*st.mult}));
+ openSheet(`${st.fimg}<h3>${Math.round(tot)} kcal · ${Math.round(tc)} g carbs</h3>${plateBox(scaled,st.aiswap)}
  <div class="card" style="padding:4px 14px">${lastFood.map((x,i)=>`<div class="row"><button class="chk${x.on?' on':''}" data-act="tgl" data-i="${i}" aria-label="Include ${esc(x.name)}">${x.on?I.check:''}</button><div class="t"><b>${esc(x.name)}</b><span>${esc(x.portion)} · ${Math.round(x.carbs*st.mult)} g carbs</span></div><div class="n">${Math.round(x.kcal*st.mult)}</div></div>`).join('')}</div>
  <div class="field"><label>Portion size</label>${chips('mult',['½','1','1½','2'],{0.5:'½',1:'1',1.5:'1½',2:'2'}[st.mult])}</div>
  <div class="field"><label>Meal</label>${chips('meal',mealsFor(p),st.meal)}</div>

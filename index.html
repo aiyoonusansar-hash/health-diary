@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff5a36">
+<meta name="description" content="Sugar, weight, food calories, medicines and walking for two.">
+<title>Health Diary</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, personal, zero-effort — a pocket diary for two
+   IDEA: a phone health app you'd actually keep — big numbers, one camera button
+   PICTURE: the calorie ring + today's cards are the picture
+   COLOUR and TYPE: neutral ground, white cards, one tangerine accent; Manrope
+   LAYOUT: single 520px column, bottom tab bar with a raised Snap button */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f2ee,#0c0f0e);--card:light-dark(#fff,#161a18);--ink:light-dark(#111513,#eef1ee);
+--mute:light-dark(#6a726d,#8e9792);--line:light-dark(#e3e5df,#252b28);--soft:light-dark(#f5f6f2,#1d2220);
+--acc:#ff5a36;--accs:light-dark(#fff0eb,#2c1a14);--ok:#17a06a;--warn:#e29a0f;--bad:#e5484d;--p:#2f6bff;--water:#1e9bd7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+.top h1{font-size:28px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
+.top small{display:block;font-size:13px;color:var(--mute);font-weight:600;letter-spacing:0}
+.who{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:99px;border:1px solid var(--line)}
+.who button{height:36px;min-width:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:700;color:var(--mute)}
+.who button.on{background:var(--pc);color:#fff}
+.nav2{display:flex;gap:6px;margin:-6px 0 14px;align-items:center;flex-wrap:wrap}
+.iconb{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+.iconb svg{width:20px;height:20px}
+.pill{font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.card{background:var(--card);border-radius:22px;padding:16px;border:1px solid var(--line);margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.grid2 .card{margin:0}
+.lbl{font-size:13px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px}
+.lbl svg{width:16px;height:16px;flex:none}
+.big{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.big small{font-size:14px;font-weight:600;color:var(--mute);margin-left:3px}
+.sub{font-size:13px;color:var(--mute);margin-top:2px}
+.tap{display:block;width:100%;text-align:left}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring b{font-size:32px;font-weight:800;line-height:1;display:block;letter-spacing:-.02em}
+.ring span{font-size:12px;color:var(--mute);font-weight:600}
+.stats{display:grid;gap:10px}
+.stat{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;gap:8px}
+.stat:last-child{border:0;padding:0}
+.stat span{font-size:13px;color:var(--mute);font-weight:600}
+.stat b{font-size:18px;white-space:nowrap}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px;gap:8px}
+.sec h2{font-size:18px;margin:0;font-weight:800}
+.add{height:36px;padding:0 14px;border-radius:99px;background:var(--accs);color:var(--acc);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none}
+.add svg{width:16px;height:16px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .t{flex:1}
+.row .t b{display:block;font-size:15px;font-weight:700}
+.row .t span{font-size:13px;color:var(--mute)}
+.row .n{font-weight:800;white-space:nowrap;text-align:right}
+.del{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mute);flex:none}
+.del svg{width:17px;height:17px}
+.meal{font-size:12px;font-weight:800;color:var(--mute);margin:12px 0 0}
+.meal:first-child{margin-top:0}
+.chk{width:30px;height:30px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk svg{width:16px;height:16px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{height:40px;padding:0 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.glasses{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.glass{width:28px;height:34px;border-radius:4px 4px 8px 8px;border:2px solid var(--water);position:relative;overflow:hidden}
+.glass.on::after{content:"";position:absolute;inset:35% 0 0 0;background:var(--water)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
+.tab{display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mute);height:52px;align-content:center}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--ink)}
+.snap{width:64px;height:64px;border-radius:22px;background:var(--acc);color:#fff;display:grid;place-items:center;margin:-26px auto 0;box-shadow:0 10px 24px -8px #ff5a36aa}
+.snap svg{width:28px;height:28px}
+.back{position:fixed;inset:0;background:#0008;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.back.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-height:88vh;overflow:auto;background:var(--card);border-radius:26px 26px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease,visibility .25s;max-width:560px;margin:0 auto;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.sheet h3{font-size:22px;margin:0 0 14px;font-weight:800}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-size:13px;font-weight:700;color:var(--mute)}
+input[type=text],input[type=number],input[type=time],input[type=search],input[type=email],textarea{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-size:16px}
+textarea{height:84px;padding:12px 14px;resize:none}
+textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
+.numin{font-size:44px!important;height:78px!important;text-align:center;font-weight:800}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.step button{height:78px;border-radius:16px;background:var(--soft);border:1px solid var(--line);font-size:22px;font-weight:800}
+.primary{width:100%;height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:800;font-size:16px;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px}
+.primary.acc{background:var(--acc);color:#fff}
+.primary svg{width:20px;height:20px}
+.ghost svg{width:18px;height:18px;flex:none}
+.ghost{width:100%;height:48px;gap:6px;text-align:center;padding:0 12px;border-radius:14px;border:1px solid var(--line);font-weight:700;margin-top:8px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.photo{width:100%;max-height:220px;object-fit:cover;border-radius:18px;margin-bottom:12px;display:block}
+.think{display:flex;align-items:center;gap:10px;font-weight:700;padding:14px 0}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.sheet,.back{transition:none}}
+.list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wd{font-size:12px;font-weight:700;color:var(--mute);padding:4px 0}
+.day{height:54px;border-radius:14px;display:grid;align-content:center;justify-items:center;gap:4px;font-weight:700;font-size:15px}
+.day.today{background:var(--accs);color:var(--acc)}
+.day.sel{outline:2px solid var(--ink)}
+.day.fut{opacity:.35}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);font-weight:600;margin-top:12px}
+.legend span{display:flex;align-items:center;gap:5px}
+.fig{position:relative;height:200px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.bars .r{display:grid;grid-template-columns:48px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:12px;font-weight:600;color:var(--mute);margin:5px 0}
+.bars .b{height:12px;border-radius:6px;background:var(--soft);position:relative;overflow:hidden}
+.bars .b i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.bars .r b{color:var(--ink);text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.kpis div{background:var(--soft);border-radius:14px;padding:10px}
+.kpis b{display:block;font-size:20px;font-weight:800;white-space:nowrap}
+.kpis span{font-size:12px;color:var(--mute);font-weight:600}
+.insight{background:var(--accs);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.2s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sync{font-size:12px;color:var(--mute);text-align:center;margin:-4px 0 10px;min-height:4px}
+.ok{color:var(--ok);font-weight:800}
+/* doctor report */
+.rep table{width:100%;border-collapse:collapse;font-size:13px}
+.rep th,.rep td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rep th{font-size:12px;color:var(--mute)}
+.rep td.num{text-align:right;white-space:nowrap}
+.rep h2{font-size:18px;margin:18px 0 8px}
+@media print{
+ :root{color-scheme:light}
+ body{background:#fff;color:#000}
+ .tabs,.nav2,.noprint,#sync{display:none!important}
+ .app{padding:0;max-width:none}
+ .card{border:0;padding:0;break-inside:avoid}
+}
+@media(max-width:380px){.hero{grid-template-columns:120px minmax(0,1fr)}.ring{width:120px;height:120px}.ring b{font-size:26px}.big{font-size:28px}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="app"><div id="sync" class="sync"></div><div id="view"></div></div>
+<nav class="tabs"><div class="in">
+ <button class="tab" data-act="tab" data-t="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</button>
+ <button class="tab" data-act="tab" data-t="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+ <div><button class="snap" data-act="snap" aria-label="Snap a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button></div>
+ <button class="tab" data-act="tab" data-t="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>Progress</button>
+ <button class="tab" data-act="tab" data-t="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Me</button>
+</div></nav>
+<div class="back" id="back" data-act="close"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="imp" accept="application/json,.json" hidden>
+<script>
+{
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const uid=()=>Math.random().toString(36).slice(2,10);
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:null};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtD=s=>{const d=parse(s);return WD[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]};
+const short=s=>{const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]};
+const fmtMin=m=>m>=60?(Math.floor(m/60)+' hr'+(m%60?' '+(m%60)+' min':'')):m+' min';
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const I={
+plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
+right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
+drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
+scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 9a4 4 0 0 1 6 0M12 9l1-2"/></svg>',
+pill:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="m9.5 8.5 5 7"/></svg>',
+walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 2v5M7 12l3-4 4 1 2 4 3 1M11 15l-1-4"/></svg>',
+food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13h18a9 9 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg>',
+water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l-1.5 17a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg>',
+cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
+doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>',
+bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'
+};
+
+/* Common Kerala / Gulf foods — per portion, approximate: [name, portion, kcal, carbs g] */
+const FOODS=[
+['Puttu','1 piece',200,42],['Kadala curry','1 cup',220,30],['Appam','1 piece',120,24],['Idli','1 piece',60,12],
+['Dosa','1 plain',130,20],['Masala dosa','1 piece',350,45],['Sambar','1 cup',130,20],['Coconut chutney','2 tbsp',90,3],
+['Chapati','1 piece',110,18],['Kerala parotta','1 piece',260,35],['Rice (white)','1 cup cooked',205,45],['Kerala red rice','1 cup cooked',210,44],
+['Fish curry','1 cup',200,6],['Fish fry','1 piece',180,4],['Chicken curry','1 cup',280,8],['Beef fry','1 cup',330,6],
+['Egg, boiled','1 egg',78,1],['Omelette','2 eggs',190,2],['Dal','1 cup',180,28],['Avial','1 cup',150,12],
+['Thoran','1 cup',120,10],['Upma','1 cup',250,35],['Curd / yogurt','1 cup',100,8],['Green salad','1 bowl',80,10],
+['Chicken biryani','1 plate',650,75],['Chicken shawarma','1 wrap',500,45],['Hummus','2 tbsp',70,4],['Falafel','3 pieces',200,18],
+['Grilled chicken','1 quarter',250,0],['Karak chai','1 cup',120,18],['Tea with milk, no sugar','1 cup',40,4],['Black coffee','1 cup',5,0],
+['Banana','1 medium',105,27],['Apple','1 medium',95,25],['Dates','3 pieces',70,18],['Oats','1 cup cooked',160,27],
+['Fresh juice','1 glass',120,28],['Almonds','10 pieces',70,2.5],['Harees','1 cup',300,35],['Samosa','1 piece',150,17],
+['Pazham pori','1 piece',180,28],['Unniyappam','2 pieces',150,22],['Kanji (rice gruel)','1 bowl',180,38],['Laban','1 glass',110,9]];
+
+const SLOTS_N=['Fasting','After breakfast','Before lunch','After lunch','Before dinner','After dinner','Bedtime','Random'];
+const SLOTS_R=['Before suhoor','After suhoor','Before iftar','After iftar','After dinner','Bedtime','Random'];
+const MEALS_N=['Breakfast','Lunch','Snack','Dinner'];
+const MEALS_R=['Suhoor','Iftar','Snack','Dinner'];
+const slotsFor=p=>p.ramadan?SLOTS_R:SLOTS_N;
+const mealsFor=p=>p.ramadan?MEALS_R:MEALS_N;
+const allMeals=[...new Set([...MEALS_N,...MEALS_R])];
+function autoSlot(p){const d=new Date(),m=d.getHours()*60+d.getMinutes();
+ if(p.ramadan)return m<300?'Before suhoor':m<600?'After suhoor':m<1080?'Before iftar':m<1230?'After iftar':m<1380?'After dinner':'Bedtime';
+ return m<600?'Fasting':m<720?'After breakfast':m<810?'Before lunch':m<1020?'After lunch':m<1200?'Before dinner':m<1350?'After dinner':'Bedtime'}
+function autoMeal(p){const h=new Date().getHours();
+ if(p.ramadan)return h<5?'Suhoor':h<17?'Snack':h<20?'Iftar':'Dinner';
+ return h<11?'Breakfast':h<16?'Lunch':h<19?'Snack':'Dinner'}
+const isPost=s=>s.startsWith('After');
+const isFastingSlot=s=>s==='Fasting'||s==='Before suhoor';
+const POST_MEAL={'After breakfast':'Breakfast','After lunch':'Lunch','After dinner':'Dinner','After suhoor':'Suhoor','After iftar':'Iftar'};
+
+/* ================= state ================= */
+const DEF={
+ ansar:{name:'Buddy',color:'#2f6bff',sugarOn:true,unit:'mg/dL',kcal:1800,goalKg:null,heightCm:null,walkGoal:120,waterGoal:8,fLo:80,fHi:130,pHi:180,meds:[],ramadan:false},
+ shahana:{name:'Shahana',color:'#d9468c',sugarOn:false,unit:'mg/dL',kcal:1500,goalKg:null,heightCm:null,walkGoal:120,waterGoal:8,fLo:80,fHi:130,pHi:180,meds:[],ramadan:false}};
+const PIDS=['ansar','shahana'];
+const S=LS.get('hd_data',{profiles:{},days:{}});
+if(!S.profiles)S.profiles={};if(!S.days)S.days={};
+const st={pid:LS.get('hd_pid','ansar'),date:today(),tab:'today',month:today().slice(0,7),range:30,joint:false,meal:null,slot:null,mult:1};
+if(!PIDS.includes(st.pid))st.pid='ansar';
+let syncNote='';
+const cfg=LS.get('hd_cfg',{fb:null,model:'gemini-3.6-flash'});
+
+const P=(pid=st.pid)=>({...DEF[pid],...(S.profiles[pid]||{}),color:DEF[pid].color});
+const dayId=(p,d)=>p+'_'+d;
+const getDay=(p=st.pid,d=st.date)=>{const x=S.days[dayId(p,d)];const b={pid:p,date:d,sugar:[],food:[],meds:{},weight:null,walk:null,water:0};return x?{...b,...clone(x)}:b};
+const toU=(v,p)=>p.unit==='mmol/L'?(v/18).toFixed(1):String(Math.round(v));
+const fromU=(v,p)=>p.unit==='mmol/L'?v*18:v;
+function status(v,slot,p){
+ if(v<70)return['Low','var(--bad)'];
+ if(v>250)return['Very high','var(--bad)'];
+ if(isPost(slot))return v<=p.pHi?['In range','var(--ok)']:['High','var(--warn)'];
+ if(v<p.fLo)return['Below target','var(--warn)'];
+ return v<=p.fHi?['In range','var(--ok)']:['High','var(--warn)'];
+}
+const daysOf=p=>Object.values(S.days).filter(d=>d.pid===p);
+function lastWeight(p=st.pid,upTo=st.date){let b=null;for(const d of daysOf(p))if(d.weight&&d.date<=upTo&&(!b||d.date>b.date))b=d;return b}
+function prevWeight(p,before){let b=null;for(const d of daysOf(p))if(d.weight&&d.date<before&&(!b||d.date>b.date))b=d;return b}
+
+/* ================= storage + sync ================= */
+let FB=null; // {db,auth,user,fs}
+function saveLocal(){LS.set('hd_data',S)}
+function push(kind,id,data){
+ saveLocal();
+ if(FB&&FB.user)FB.fs.setDoc(FB.fs.doc(FB.db,'families','home',kind,id),clone(data)).catch(e=>{toast(e?.code==='permission-denied'?'Sync blocked: check the Firestore rules and your Gmail.':'Will sync when online');});
+}
+function saveDay(day){day.u=Date.now();S.days[dayId(day.pid,day.date)]=day;push('days',dayId(day.pid,day.date),day);render()}
+function saveProfile(pid,data){const o={...data,u:Date.now()};delete o.color;S.profiles[pid]=o;push('profiles',pid,o);render()}
+function merge(kind,snap){
+ const store=kind==='days'?S.days:S.profiles,seen=new Set();let changed=false;
+ snap.forEach(d=>{seen.add(d.id);const r=d.data(),l=store[d.id];
+  if(!l||(r.u||0)>=(l.u||0)){if(!l||JSON.stringify(l)!==JSON.stringify(r)){store[d.id]=r;changed=true}}
+  else push(kind,d.id,l)});
+ if(!FB.uploaded[kind]){FB.uploaded[kind]=true;for(const id in store)if(!seen.has(id))push(kind,id,store[id])}
+ if(changed){saveLocal();render()}
+}
+async function startFirebase(){
+ if(!cfg.fb||!cfg.fb.apiKey)return;
+ try{
+  const B='https://www.gstatic.com/firebasejs/13.4.0/';
+  const [app,auth,fs,ai]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js'),import(B+'firebase-ai.js')]);
+  const fapp=app.initializeApp(cfg.fb);
+  let db;try{db=fs.initializeFirestore(fapp,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(fapp)}
+  const a=auth.getAuth(fapp);
+  FB={app:fapp,db,auth:a,authLib:auth,fs,ai,user:null,uploaded:{},unsub:[]};
+  try{await auth.getRedirectResult(a)}catch(e){}
+  auth.onAuthStateChanged(a,u=>{
+   FB.unsub.forEach(f=>f());FB.unsub=[];FB.uploaded={};FB.user=u;
+   if(u){syncNote='';
+    FB.unsub.push(fs.onSnapshot(fs.collection(db,'families','home','profiles'),s=>merge('profiles',s.docs),e=>{syncNote=e.code==='permission-denied'?'This Gmail is not allowed. Check the Firestore rules.':'Sync paused';render()}));
+    FB.unsub.push(fs.onSnapshot(fs.query(fs.collection(db,'families','home','days'),fs.orderBy('date','desc'),fs.limit(1500)),s=>merge('days',s.docs),()=>{}));
+   }else syncNote='Not signed in: saved on this phone only';
+   render()});
+ }catch(e){FB=null;syncNote=navigator.onLine?'Could not connect to Firebase. Check the settings in Me.':'Offline: saved on this phone';render()}
+}
+async function signIn(){if(!FB){toast('Add your Firebase settings first');return}
+ const p=new FB.authLib.GoogleAuthProvider();
+ try{await FB.authLib.signInWithPopup(FB.auth,p)}catch(e){
+  if(e?.code==='auth/popup-blocked'||e?.code==='auth/operation-not-supported-in-this-environment')FB.authLib.signInWithRedirect(FB.auth,p);
+  else if(e?.code==='auth/unauthorized-domain')toast('Add this website to Firebase → Authentication → Authorized domains');
+  else if(e?.code!=='auth/popup-closed-by-user')toast('Sign-in failed: '+(e?.code||'try again'))}}
+
+/* ================= AI (Gemini via Firebase AI Logic) ================= */
+const aiReady=()=>!!(FB&&FB.ai&&navigator.onLine);
+async function toJpegB64(file){
+ const img=await createImageBitmap(file).catch(()=>null);
+ if(!img){return {b64:await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(file)}),mime:file.type||'image/jpeg'}}
+ const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return {b64:c.toDataURL('image/jpeg',0.85).split(',')[1],mime:'image/jpeg'}}
+async function askAI(prompt,file){
+ const m=FB.ai.getGenerativeModel(FB.ai.getAI(FB.app,{backend:new FB.ai.GoogleAIBackend()}),{model:cfg.model||'gemini-3.6-flash',generationConfig:{responseMimeType:'application/json'}});
+ const parts=[prompt];if(file){const {b64,mime}=await toJpegB64(file);parts.push({inlineData:{mimeType:mime,data:b64}})}
+ const r=await m.generateContent(parts);
+ const t=r.response.text();
+ try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1));throw {code:'invalid_json'}}}
+function aiErr(e){const m=String(e?.message||e?.code||'');
+ if(!navigator.onLine)return'You are offline. Connect to the internet for photo reading.';
+ if(/quota|429|RESOURCE_EXHAUSTED/i.test(m))return'Free AI limit reached for now. Try again later.';
+ if(/not found|404|model/i.test(m))return'The AI model name is not available. Change it in Me → Sync & AI.';
+ if(/API has not been|PERMISSION|403|ai-logic|firebasevertexai/i.test(m))return'Turn on AI Logic (Gemini Developer API) in your Firebase project.';
+ if(e?.code==='invalid_json')return'The answer was unclear. Try again.';
+ return'Something went wrong. Try again.'}
+
+/* ================= medicine reminders ================= */
+function medSlots(p){const s=[];(p.meds||[]).forEach(m=>(m.times||[]).forEach(t=>s.push({m,t})));return s.sort((a,b)=>a.t<b.t?-1:1)}
+async function notify(title,body,tag){
+ try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)return reg.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png',renotify:true,requireInteraction:true});new Notification(title,{body,tag,icon:'icon-192.png'})}catch(e){}}
+function checkMeds(){
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ const t=today(),now=nowHM(),sent=LS.get('hd_sent',{});
+ for(const pid of PIDS){const p=P(pid);if(pid!==st.pid&&!LS.get('hd_notify_both',true))continue;
+  const d=getDay(pid,t);
+  for(const s of medSlots(p)){const k=pid+'|'+t+'|'+s.m.id+'@'+s.t;
+   if(d.meds[s.m.id+'@'+s.t]||sent[k])continue;
+   const [h,m]=s.t.split(':').map(Number),due=h*60+m,cur=new Date().getHours()*60+new Date().getMinutes();
+   if(cur>=due&&cur-due<=30){sent[k]=1;notify(p.name+': time for '+s.m.name,(s.m.dose?s.m.dose+' · ':'')+s.t+'. Open the app to mark it taken.',k)}}}
+ for(const k in sent)if(!k.includes('|'+t+'|'))delete sent[k];
+ LS.set('hd_sent',sent);
+}
+function gcalLink(p,m,t){
+ const d=today().replace(/-/g,''),[h,mi]=t.split(':'),start=d+'T'+h+mi+'00';
+ const endD=new Date(parse(today()).getTime());endD.setHours(+h,+mi+10);const end=iso(endD).replace(/-/g,'')+'T'+pad(endD.getHours())+pad(endD.getMinutes())+'00';
+ const q=new URLSearchParams({action:'TEMPLATE',text:'Medicine: '+m.name+(m.dose?' ('+m.dose+')':''),dates:start+'/'+end,recur:'RRULE:FREQ=DAILY',details:'Reminder from Health Diary for '+p.name,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Dubai'});
+ return 'https://calendar.google.com/calendar/render?'+q.toString()}
+
+/* ================= ui helpers ================= */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheet').classList.add('on');$('#back').classList.add('on');$('#sheet').scrollTop=0}
+function closeSheet(){$('#sheet').classList.remove('on');$('#back').classList.remove('on');aiCancelled=true}
+const chips=(name,opts,on)=>'<div class="quick" style="margin-top:0">'+opts.map(o=>`<button class="chip${o===on?' on':''}" data-act="pick" data-g="${name}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+'</div>';
+function header(title,sub){
+ return `<div class="top"><h1><small>${esc(sub)}</small>${esc(title)}</h1><div class="who">${PIDS.map(id=>{const q=P(id);
+ return `<button style="--pc:${q.color}" class="${id===st.pid?'on':''}" data-act="who" data-p="${id}" aria-label="${esc(q.name)}">${esc(id===st.pid?q.name:q.name.slice(0,1))}</button>`}).join('')}</div></div>`}
+
+/* ================= views ================= */
+function vToday(){
+ const p=P(),d=getDay(),isT=st.date===today();
+ const eaten=d.food.reduce((a,f)=>a+(+f.kcal||0),0),carbs=d.food.reduce((a,f)=>a+(+f.carbs||0),0);
+ const burned=d.walk?.kcal||0,budget=p.kcal+burned,left=Math.round(budget-eaten);
+ const pct=Math.min(1,eaten/Math.max(1,budget)),C=2*Math.PI*52;
+ const lw=lastWeight(),pw=d.weight?prevWeight(st.pid,st.date):null;
+ const sug=[...d.sugar].sort((a,b)=>a.t<b.t?1:-1),ls=sug[0];
+ let h=header(isT?'Today':fmtD(st.date),isT?fmtD(st.date)+(p.ramadan?' · Ramadan':''):(st.date<today()?'Past day':'Upcoming'));
+ h+=`<div class="nav2"><button class="iconb" data-act="shift" data-n="-1" aria-label="Previous day">${I.left}</button><button class="iconb" data-act="shift" data-n="1" aria-label="Next day">${I.right}</button>${isT?'':'<button class="pill" data-act="gotoday">Back to today</button>'}</div>`;
+ h+=`<div class="card hero"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${left<0?'var(--bad)':'var(--acc)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><div class="c"><div><b>${Math.abs(left).toLocaleString()}</b><span>${left<0?'kcal over':'kcal left'}</span></div></div></div>
+ <div class="stats"><div class="stat"><span>Eaten</span><b>${Math.round(eaten).toLocaleString()} kcal</b></div><div class="stat"><span>Walking</span><b>+${Math.round(burned)} kcal</b></div><div class="stat"><span>Carbs</span><b>${Math.round(carbs)} g</b></div><div class="stat"><span>Daily goal</span><b>${p.kcal.toLocaleString()} kcal</b></div></div></div>`;
+ h+='<div class="grid2">';
+ if(p.sugarOn){
+  if(ls){const [lab,col]=status(ls.v,ls.slot,p);
+   h+=`<button class="card tap" data-act="sugar"><div class="lbl">${I.drop}Sugar</div><div class="big" style="color:${col}">${toU(ls.v,p)}<small>${esc(p.unit)}</small></div><div class="sub">${esc(ls.slot)} · ${esc(lab)}</div></button>`}
+  else h+=`<button class="card tap" data-act="sugar"><div class="lbl">${I.drop}Sugar</div><div class="big" style="color:var(--mute)">—</div><div class="sub">Tap to add a reading</div></button>`;
+ }else{const w=d.walk;h+=`<button class="card tap" data-act="walk"><div class="lbl">${I.walk}Walk</div><div class="big">${w?fmtMin(w.min):'—'}</div><div class="sub">${w?Math.round(w.kcal)+' kcal burned':'Tap to add your walk'}</div></button>`}
+ if(d.weight){const dl=pw?d.weight-pw.weight:null;
+  h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big">${d.weight.toFixed(1)}<small>kg</small></div><div class="sub">${dl===null?'First entry':`<span style="color:${dl<=0?'var(--ok)':'var(--warn)'};font-weight:800">${dl>0?'+':''}${dl.toFixed(1)} kg</span> since ${short(pw.date)}`}</div></button>`}
+ else h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big" style="color:var(--mute)">—</div><div class="sub">${lw?'Last: '+lw.weight.toFixed(1)+' kg':'Tap to log today'}</div></button>`;
+ h+='</div>';
+ // medicines
+ const slots=medSlots(p);
+ if(slots.length){const now=nowHM();let nextSet=false;
+  h+=`<div class="sec"><h2>Medicines</h2><span class="pill">${slots.filter(s=>d.meds[s.m.id+'@'+s.t]).length}/${slots.length} taken</span></div><div class="card">`;
+  h+=slots.map(s=>{const k=s.m.id+'@'+s.t,on=!!d.meds[k];let lab=esc(s.t);
+   if(isT&&!on&&!nextSet&&s.t>=now){lab+=' · <b style="color:var(--acc)">Next</b>';nextSet=true}else if(isT&&!on&&s.t<now)lab+=' · <b style="color:var(--warn)">Due</b>';
+   return `<div class="row"><button class="chk${on?' on':''}" data-act="med" data-k="${esc(k)}" aria-label="Mark taken">${on?I.check:''}</button><div class="t"><b>${esc(s.m.name)}</b><span>${esc(s.m.dose||'')}${s.m.dose?' · ':''}${lab}</span></div></div>`}).join('');
+  h+='</div>';
+ }
+ // food
+ h+=`<div class="sec"><h2>Food</h2><button class="add" data-act="food">${I.plus}Add</button></div><div class="card">`;
+ if(!d.food.length)h+=`<div class="empty">Nothing logged yet. Tap the camera to snap your plate.</div>`;
+ allMeals.forEach(m=>{const fs=d.food.filter(f=>f.meal===m);if(!fs.length)return;
+  h+=`<div class="meal">${esc(m)} · ${Math.round(fs.reduce((a,f)=>a+(+f.kcal||0),0))} kcal</div>`+fs.map(f=>`<div class="row"><div class="t"><b>${esc(f.name)}</b><span>${esc(f.portion||'')}${f.carbs!=null?' · '+Math.round(f.carbs)+' g carbs':''}</span></div><div class="n">${Math.round(f.kcal)}</div><button class="del" data-act="delfood" data-id="${esc(f.id)}" aria-label="Remove">${I.trash}</button></div>`).join('')});
+ h+='</div>';
+ // walking
+ const w=d.walk;
+ h+=`<div class="sec"><h2>Walking</h2><button class="add" data-act="walk">${I.plus}${w?'Edit':'Add'}</button></div><div class="card">`;
+ h+=w?`<div class="row"><div class="t"><b>${fmtMin(w.min)} walked</b><span>${w.steps?w.steps.toLocaleString()+' steps · ':''}Goal ${fmtMin(p.walkGoal)}</span></div><div class="n">${Math.round(w.kcal)} kcal</div></div>`:`<div class="empty" style="padding-top:0">No walk logged.</div>`;
+ h+=`<div class="quick">${[30,60,90,120].map(m=>`<button class="chip" data-act="qwalk" data-m="${m}">+ ${fmtMin(m)}</button>`).join('')}</div></div>`;
+ // water
+ const wg=p.waterGoal||8,wc=d.water||0;
+ h+=`<div class="sec"><h2>Water</h2><span class="pill">${wc}/${wg} glasses</span></div><div class="card"><div style="display:flex;align-items:center;gap:10px"><button class="iconb" data-act="water" data-n="-1" aria-label="One glass less">${I.minus}</button><div class="glasses" style="flex:1;margin:0">${Array.from({length:Math.max(wg,wc)},(_,i)=>`<span class="glass${i<wc?' on':''}"></span>`).join('')}</div><button class="iconb" style="background:var(--water);color:#fff;border-color:var(--water)" data-act="water" data-n="1" aria-label="One glass more">${I.plus}</button></div></div>`;
+ // sugar list
+ if(p.sugarOn){
+  h+=`<div class="sec"><h2>Sugar readings</h2><button class="add" data-act="sugar">${I.plus}Add</button></div><div class="card">`;
+  h+=sug.length?sug.map(s=>{const [lab,col]=status(s.v,s.slot,p);return `<div class="row"><span class="dot" style="background:${col}"></span><div class="t"><b>${esc(s.slot)}</b><span>${esc(s.t)} · ${esc(lab)}</span></div><div class="n">${toU(s.v,p)} <small style="color:var(--mute);font-weight:600">${esc(p.unit)}</small></div><button class="del" data-act="delsugar" data-id="${esc(s.id)}" aria-label="Remove">${I.trash}</button></div>`}).join(''):'<div class="empty">No readings yet.</div>';
+  h+='</div>';
+ }
+ return h;
+}
+
+function vCal(){
+ const p=P(),[y,m]=st.month.split('-').map(Number),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),t=today();
+ let h=header(MON[m-1]+' '+y,'Calendar');
+ h+=`<div class="nav2"><button class="iconb" data-act="mon" data-n="-1" aria-label="Previous month">${I.left}</button><button class="iconb" data-act="mon" data-n="1" aria-label="Next month">${I.right}</button></div><div class="card"><div class="cal">`;
+ h+=WD.map(w=>`<div class="wd">${w.slice(0,1)}</div>`).join('');
+ for(let i=0;i<first.getDay();i++)h+='<div></div>';
+ let logged=0,fast=[],walkMin=0,ws=[];
+ for(let i=1;i<=n;i++){const ds=y+'-'+pad(m)+'-'+pad(i),d=S.days[dayId(st.pid,ds)];let dots='';
+  if(d){
+   if(p.sugarOn&&d.sugar?.length){const cs=d.sugar.map(s=>status(s.v,s.slot,p)[1]);dots+=`<i style="background:${cs.includes('var(--bad)')?'var(--bad)':cs.includes('var(--warn)')?'var(--warn)':'var(--ok)'}"></i>`;d.sugar.filter(s=>isFastingSlot(s.slot)).forEach(s=>fast.push(s.v))}
+   if(d.weight){dots+=`<i style="background:${p.color}"></i>`;ws.push(d.weight)}
+   if(d.food?.length)dots+='<i style="background:var(--acc)"></i>';
+   if(d.walk?.min){dots+='<i style="background:var(--ink)"></i>';walkMin+=d.walk.min}
+   if(dots)logged++;
+  }
+  h+=`<button class="day${ds===t?' today':''}${ds===st.date?' sel':''}${ds>t?' fut':''}" data-act="pickday" data-d="${ds}" aria-label="${fmtD(ds)}">${i}<span class="dots">${dots}</span></button>`;
+ }
+ h+=`</div><div class="legend">${p.sugarOn?'<span><i class="dot" style="background:var(--ok)"></i>Sugar</span>':''}<span><i class="dot" style="background:${p.color}"></i>Weight</span><span><i class="dot" style="background:var(--acc)"></i>Food</span><span><i class="dot" style="background:var(--ink)"></i>Walk</span></div></div>`;
+ const fa=avg(fast);
+ h+=`<div class="card"><div class="lbl">This month</div><div class="kpis"><div><b>${logged}</b><span>days logged</span></div>${p.sugarOn?`<div><b>${fa?toU(fa,p):'—'}</b><span>avg fasting</span></div>`:`<div><b>${ws.length>1?(ws[ws.length-1]-ws[0]).toFixed(1):'—'}</b><span>kg change</span></div>`}<div><b>${(walkMin/60).toFixed(1)} h</b><span>walked</span></div></div><div class="note">Tap any date to see or edit that day.</div></div>`;
+ return h;
+}
+
+function series(pid,n,fn){const out=[];for(let i=n-1;i>=0;i--){const ds=addDays(today(),-i),d=S.days[dayId(pid,ds)];out.push({ds,d,i:n-1-i,v:d?fn(d):null})}return out}
+function sugarStats(pid,n){const p=P(pid);
+ const all=daysOf(pid).filter(d=>d.date>addDays(today(),-n)).flatMap(d=>(d.sugar||[]).map(s=>({...s,date:d.date})));
+ const a90=daysOf(pid).filter(d=>d.date>addDays(today(),-90)).flatMap(d=>(d.sugar||[]).map(s=>s.v));
+ return {all,f:avg(all.filter(s=>isFastingSlot(s.slot)).map(s=>s.v)),po:avg(all.filter(s=>isPost(s.slot)).map(s=>s.v)),
+  inr:all.length?Math.round(100*all.filter(s=>status(s.v,s.slot,p)[0]==='In range').length/all.length):null,
+  a1c:a90.length>=14?((avg(a90)+46.7)/28.7).toFixed(1):null,n90:a90.length}}
+function spikeFoods(pid){const p=P(pid),hi={},tot={};
+ daysOf(pid).filter(d=>d.date>addDays(today(),-90)).forEach(d=>(d.sugar||[]).forEach(s=>{const meal=POST_MEAL[s.slot];if(!meal)return;
+  const names=[...new Set((d.food||[]).filter(f=>f.meal===meal).map(f=>f.name))];
+  names.forEach(nm=>{tot[nm]=(tot[nm]||0)+1;if(s.v>p.pHi)hi[nm]=(hi[nm]||0)+1})}));
+ return Object.keys(hi).filter(k=>hi[k]>=2).map(k=>({k,h:hi[k],t:tot[k]})).sort((a,b)=>b.h/b.t-a.h/a.t||b.h-a.h).slice(0,3)}
+
+function vProg(){
+ const p=P(),n=st.range;let h=header('Progress',n+'-day view');
+ h+=`<div class="nav2">${[7,30,90].map(r=>`<button class="chip${r===n?' on':''}" data-act="range" data-r="${r}">${r} days</button>`).join('')}<button class="add" data-act="tab" data-t="report" style="margin-left:auto">${I.doc}Doctor report</button></div>`;
+ const ws=series(st.pid,n,d=>d.weight||null).filter(x=>x.v),cur=lastWeight(st.pid,today());
+ let pred='';const reg=series(st.pid,28,d=>d.weight||null).filter(x=>x.v);
+ if(reg.length>=5&&p.goalKg&&cur&&cur.weight>p.goalKg){const mx=avg(reg.map(x=>x.i)),my=avg(reg.map(x=>x.v));
+  const sl=reg.reduce((a,x)=>a+(x.i-mx)*(x.v-my),0)/Math.max(1e-9,reg.reduce((a,x)=>a+(x.i-mx)**2,0));
+  pred=sl<-0.005?`At your current pace you could reach <b>${p.goalKg} kg</b> around <b>${short(addDays(today(),Math.ceil((cur.weight-p.goalKg)/-sl)))}</b>. That's about ${(-sl*7).toFixed(1)} kg a week.`:'Your weight has been steady for the last 4 weeks.'}
+ const bmi=cur&&p.heightCm?cur.weight/((p.heightCm/100)**2):null;
+ h+=`<div class="card"><div class="lbl">${I.scale}Weight</div><div class="kpis"><div><b>${cur?cur.weight.toFixed(1):'—'}</b><span>kg now</span></div><div><b>${ws.length>1?((ws[ws.length-1].v-ws[0].v)>0?'+':'')+(ws[ws.length-1].v-ws[0].v).toFixed(1):'—'}</b><span>kg in ${n} days</span></div><div><b>${p.goalKg?(cur?(cur.weight-p.goalKg).toFixed(1):p.goalKg):'—'}</b><span>${p.goalKg?'kg to goal':'set a goal in Me'}</span></div></div>
+ <div class="quick"><button class="chip${st.joint?'':' on'}" data-act="joint" data-v="0">${esc(p.name)}</button><button class="chip${st.joint?' on':''}" data-act="joint" data-v="1">Both of us</button></div>
+ <div class="fig"><svg data-ch="w"></svg></div>${st.joint?`<div class="legend">${PIDS.map(id=>`<span><i class="dot" style="background:${P(id).color}"></i>${esc(P(id).name)}</span>`).join('')}</div>`:''}${pred?`<div class="insight">${pred}</div>`:''}${bmi?`<div class="note">BMI ${bmi.toFixed(1)}</div>`:''}</div>`;
+ if(p.sugarOn){const s=sugarStats(st.pid,n);
+  const pw=[],pr=[];daysOf(st.pid).filter(d=>d.date>addDays(today(),-90)).forEach(d=>{const ps=(d.sugar||[]).filter(x=>isPost(x.slot)).map(x=>x.v);if(!ps.length)return;(d.walk?.min>=30?pw:pr).push(...ps)});
+  let ins='';if(pw.length>=3&&pr.length>=3){const df=Math.round(avg(pr)-avg(pw));ins=df>0?`After-meal sugar is <b>${toU(df,p)} ${esc(p.unit)} lower</b> on days you walk.`:'No clear difference yet between walking days and rest days.'}
+  const sp=spikeFoods(st.pid);
+  h+=`<div class="card"><div class="lbl">${I.drop}Sugar</div><div class="kpis"><div><b>${s.f?toU(s.f,p):'—'}</b><span>avg fasting</span></div><div><b>${s.po?toU(s.po,p):'—'}</b><span>avg after meals</span></div><div><b>${s.inr!=null?s.inr+'%':'—'}</b><span>in range</span></div></div>
+  <div class="fig"><svg data-ch="s"></svg></div><div class="legend"><span><i class="dot" style="background:var(--p)"></i>Fasting / before meal</span><span><i class="dot" style="background:var(--acc)"></i>After meal</span></div>
+  ${s.a1c?`<div class="insight">Estimated HbA1c: <b>${s.a1c}%</b> (from ${s.n90} readings in 90 days). Only an estimate; your lab test is the real number.</div>`:`<div class="note">Estimated HbA1c appears after 14 readings.</div>`}${ins?`<div class="insight">${ins}</div>`:''}
+  ${sp.length?`<div class="insight"><b>Foods often before high readings</b><br>${sp.map(x=>`${esc(x.k)}: high ${x.h} of ${x.t} times`).join('<br>')}</div>`:`<div class="note">Log food and after-meal readings to see which foods raise your sugar most.</div>`}</div>`;
+ }
+ const cs=series(st.pid,Math.min(n,14),d=>d.food?.length?d.food.reduce((a,x)=>a+(+x.kcal||0),0):null),mx=Math.max(p.kcal*1.3,...cs.map(x=>x.v||0));
+ h+=`<div class="card"><div class="lbl">${I.food}Calories eaten</div><div class="bars">${cs.slice().reverse().map(x=>`<div class="r"><span>${short(x.ds).replace(' ',' ')}</span><div class="b"><i style="width:${x.v?Math.min(100,100*x.v/mx):0}%;background:${x.v>p.kcal+(x.d?.walk?.kcal||0)?'var(--warn)':'var(--ok)'}"></i></div><b>${x.v?Math.round(x.v):'—'}</b></div>`).join('')}</div><div class="note">Goal ${p.kcal} kcal plus walking calories. Amber means over.</div></div>`;
+ const wk=series(st.pid,n,d=>d.walk?.min||null),tot=wk.reduce((a,x)=>a+(x.v||0),0);
+ let streak=0;for(let i=0;i<400;i++){const ok=PIDS.every(id=>(S.days[dayId(id,addDays(today(),-i))]?.walk?.min||0)>=30);if(ok)streak++;else if(i>0)break}
+ h+=`<div class="card"><div class="lbl">${I.walk}Walking</div><div class="kpis"><div><b>${(tot/60).toFixed(1)} h</b><span>total</span></div><div><b>${wk.filter(x=>x.v>=p.walkGoal).length}</b><span>goal days</span></div><div><b>${streak}</b><span>days walked together</span></div></div><div class="fig" style="height:140px"><svg data-ch="k"></svg></div></div>`;
+ return h;
+}
+
+function vReport(){
+ const p=P(),n=30,from=addDays(today(),-(n-1)),s=sugarStats(st.pid,n);
+ const days=series(st.pid,n,d=>d).filter(x=>x.d).reverse();
+ const ws=days.filter(x=>x.d.weight).map(x=>x.d.weight);
+ let h=`<div class="nav2 noprint" style="margin-top:4px"><button class="iconb" data-act="tab" data-t="prog" aria-label="Back">${I.left}</button><button class="add" data-act="print">${I.doc}Save as PDF / Print</button></div>
+ <div class="card rep"><h1 style="font-size:24px;margin:0">Health report: ${esc(p.name)}</h1><div class="sub">${short(from)} – ${short(today())} ${parse(today()).getFullYear()} · ${days.length} ${days.length===1?'day':'days'} with entries</div>
+ <div class="kpis" style="margin-top:12px">${p.sugarOn?`<div><b>${s.f?toU(s.f,p):'—'}</b><span>avg fasting (${esc(p.unit)})</span></div><div><b>${s.po?toU(s.po,p):'—'}</b><span>avg after meals</span></div><div><b>${s.a1c?s.a1c+'%':'—'}</b><span>est. HbA1c</span></div>`:''}<div><b>${ws.length?ws[ws.length-1].toFixed(1)+' kg':'—'}</b><span>latest weight</span></div><div><b>${ws.length>1?((ws[ws.length-1]-ws[0])>0?'+':'')+(ws[ws.length-1]-ws[0]).toFixed(1)+' kg':'—'}</b><span>weight change</span></div><div><b>${s.inr!=null&&p.sugarOn?s.inr+'%':'—'}</b><span>readings in range</span></div></div>
+ ${p.sugarOn?`<h2>Sugar trend</h2><div class="fig"><svg data-ch="rs"></svg></div><div class="note">Targets: fasting ${toU(p.fLo,p)}–${toU(p.fHi,p)}, after meals under ${toU(p.pHi,p)} ${esc(p.unit)}.</div>`:''}
+ <h2>Medicines</h2>${p.meds.length?`<table><tr><th>Medicine</th><th>Dose</th><th>Times</th><th class="num">Taken</th></tr>${p.meds.map(m=>{let due=0,tk=0;days.forEach(x=>(m.times||[]).forEach(t=>{due++;if(x.d.meds?.[m.id+'@'+t])tk++}));return `<tr><td>${esc(m.name)}</td><td>${esc(m.dose||'')}</td><td>${esc((m.times||[]).join(', '))}</td><td class="num">${due?Math.round(100*tk/due)+'%':'—'}</td></tr>`}).join('')}</table>`:'<div class="empty">None recorded.</div>'}
+ <h2>Daily log</h2><table><tr><th>Date</th>${p.sugarOn?'<th>Sugar readings</th>':''}<th class="num">Weight</th><th class="num">kcal</th><th class="num">Walk</th></tr>${days.map(x=>{const d=x.d;return `<tr><td style="white-space:nowrap">${short(d.date)}</td>${p.sugarOn?`<td>${(d.sugar||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(r=>esc(r.slot)+' '+toU(r.v,p)).join(', ')||'—'}</td>`:''}<td class="num">${d.weight?d.weight.toFixed(1):'—'}</td><td class="num">${d.food?.length?Math.round(d.food.reduce((a,f)=>a+(+f.kcal||0),0)):'—'}</td><td class="num">${d.walk?.min?fmtMin(d.walk.min):'—'}</td></tr>`}).join('')}</table>
+ <div class="note">Self-recorded with Health Diary. Calorie values are estimates.</div></div>`;
+ return h;
+}
+
+function vMe(){
+ const p=P();let h=header(p.name,'Profile & settings');
+ const f=(k,l,v,t='number')=>`<div class="field"><label for="f_${k}">${l}</label><input id="f_${k}" type="${t}" ${t==='number'?'inputmode="decimal"':''} data-f="${k}" value="${esc(v??'')}"></div>`;
+ if(deferredInstall)h+=`<div class="card" style="background:var(--accs);border-color:transparent"><b>Install Health Diary</b><div class="sub">Add it to your home screen so it opens like a normal app and works offline.</div><button class="primary acc" data-act="install">Install app</button></div>`;
+ h+=`<div class="card">${f('name','Name',p.name,'text')}<div class="grid2" style="margin:0">${f('heightCm','Height (cm)',p.heightCm)}${f('goalKg','Goal weight (kg)',p.goalKg)}</div><div class="grid2" style="margin:0">${f('kcal','Daily calories',p.kcal)}${f('walkGoal','Walk goal (min)',p.walkGoal)}</div>${f('waterGoal','Water goal (glasses)',p.waterGoal)}
+ <div class="field"><label>Track blood sugar</label>${chips('sugarOn',['Yes','No'],p.sugarOn?'Yes':'No')}</div>
+ <div class="field"><label>Ramadan mode</label>${chips('ramadan',['Off','On'],p.ramadan?'On':'Off')}<div class="note" style="margin:0">Changes meals to Suhoor and Iftar, and sugar times to match fasting days.</div></div>
+ ${p.sugarOn?`<div class="field"><label>Sugar unit</label>${chips('unit',['mg/dL','mmol/L'],p.unit)}</div><div class="grid2" style="margin:0">${f('fLo','Fasting low',toU(p.fLo,p))}${f('fHi','Fasting high',toU(p.fHi,p))}</div>${f('pHi','After-meal high ('+p.unit+')',toU(p.pHi,p))}<div class="note" style="margin:-6px 0 12px">Set these targets from your doctor's advice.</div>`:''}
+ <button class="primary" data-act="saveme">Save</button></div>`;
+ // meds
+ h+=`<div class="sec"><h2>Medicines</h2><button class="add" data-act="addmed">${I.plus}Add</button></div><div class="card">`;
+ h+=p.meds.length?p.meds.map(m=>`<div class="row"><span class="lbl">${I.pill}</span><div class="t"><b>${esc(m.name)}</b><span>${esc(m.dose||'')}${m.dose?' · ':''}${esc((m.times||[]).join(', '))}</span></div><button class="del" data-act="delmed" data-id="${esc(m.id)}" aria-label="Remove">${I.trash}</button></div>`).join(''):'<div class="empty">No medicines added. Tap Add, or snap a photo of the medicine box.</div>';
+ if(p.meds.length){
+  const perm=('Notification' in window)?Notification.permission:'unsupported';
+  h+=`<div class="note">Reminders</div>${perm==='granted'?'<div class="sub"><span class="ok">Notifications on.</span> They arrive while the app is open or recently used.</div>':perm==='unsupported'?'':`<button class="ghost" data-act="notif">${I.bell}Turn on notifications</button>`}
+  <div class="sub" style="margin-top:10px">For alarms that never miss, add each dose to Google Calendar once:</div>${p.meds.flatMap(m=>(m.times||[]).map(t=>`<a class="ghost" href="${esc(gcalLink(p,m,t))}" target="_blank" rel="noopener">Add ${esc(m.name)} ${esc(t)} to Google Calendar</a>`)).join('')}`}
+ h+='</div>';
+ // sync & AI
+ const signed=FB&&FB.user;
+ h+=`<div class="sec"><h2>Sync & photo AI</h2></div><div class="card">`;
+ if(!cfg.fb)h+=`<div class="sub" style="margin-bottom:10px">Connect your free Firebase project to sync with ${esc(P(st.pid==='ansar'?'shahana':'ansar').name)} and turn on photo-to-calories. The app works fully on this phone without it.</div>`;
+ if(cfg.fb)h+=`<div class="row"><div class="t"><b>${signed?'Signed in':'Not signed in'}</b><span>${signed?esc(FB.user.email||''):'Firebase project: '+esc(cfg.fb.projectId||'')}</span></div></div>${signed?'<button class="ghost" data-act="signout">Sign out</button>':'<button class="primary acc" data-act="signin">Sign in with Google</button>'}`;
+ h+=`<details style="margin-top:12px"${cfg.fb?'':' open'}><summary style="font-weight:700;cursor:pointer">Firebase settings</summary><div class="field" style="margin-top:10px"><label for="fbcfg">Paste your Firebase web config</label><textarea id="fbcfg" class="code" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; };">${esc(cfg.fb?JSON.stringify(cfg.fb,null,1):'')}</textarea></div>
+ <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
+ // backup
+ h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button></div>
+ <div class="note" style="padding:0 4px">Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ return h;
+}
+
+function render(){
+ const v=$('#view');
+ v.innerHTML=st.tab==='today'?vToday():st.tab==='cal'?vCal():st.tab==='prog'?vProg():st.tab==='report'?vReport():vMe();
+ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===st.tab||(st.tab==='report'&&t.dataset.t==='prog')));
+ $('#sync').textContent=syncNote;
+ drawCharts();
+}
+
+/* ================= charts ================= */
+function lineChart(svg,{sets,n,band,fmt}){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const pts=sets.flatMap(s=>s.pts);
+ if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="13" font-weight="600">No entries yet</text>`;return}
+ let lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y));
+ if(band){lo=Math.min(lo,band[0]);hi=Math.max(hi,band[1])}
+ const pY=(hi-lo)*0.15||1;lo-=pY;hi+=pY;
+ const L=W<360?30:40,R=8,T=8,B=22,x=i=>L+(n<=1?0:i/(n-1))*(W-L-R),y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+ let g='';
+ if(band)g+=`<rect x="${L}" y="${y(band[1])}" width="${W-L-R}" height="${Math.max(0,y(band[0])-y(band[1]))}" fill="var(--ok)" opacity=".1" rx="4"/>`;
+ for(let k=0;k<=2;k++){const v=lo+(hi-lo)*(k/2),yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(fmt(v))}</text>`}
+ [0,n-1].forEach(i=>{g+=`<text x="${x(i)}" y="${H-4}" text-anchor="${i?'end':'start'}" font-size="11" fill="var(--mute)">${esc(short(addDays(today(),-(n-1-i))))}</text>`});
+ sets.forEach(s=>{const ps=[...s.pts].sort((a,b)=>a.i-b.i);
+  if(s.line&&ps.length>1)g+=`<path d="${ps.map((p,k)=>(k?'L':'M')+x(p.i).toFixed(1)+' '+y(p.y).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g+=ps.map(p=>`<circle cx="${x(p.i)}" cy="${y(p.y)}" r="${s.line?3:3.5}" fill="${s.c}"/>`).join('')});
+ svg.innerHTML=g;
+}
+function barChart(svg,{vals,n,goal}){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const mx=Math.max(goal,...vals.map(v=>v.v||0)),bw=Math.max(2,(W-8)/n-3);let g='';
+ vals.forEach(v=>{if(!v.v)return;const h=(H-22)*v.v/mx;g+=`<rect x="${4+v.i*(W-8)/n}" y="${H-18-h}" width="${bw}" height="${h}" rx="${Math.min(4,bw/2)}" fill="${v.v>=goal?'var(--ok)':'var(--mute)'}"/>`});
+ const gy=H-18-(H-22)*goal/mx;g+=`<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--acc)" stroke-dasharray="4 4"/><text x="${W}" y="${gy-4}" text-anchor="end" font-size="11" fill="var(--acc)" font-weight="700">goal</text>`;
+ g+=`<text x="4" y="${H-3}" font-size="11" fill="var(--mute)">${esc(short(addDays(today(),-(n-1))))}</text><text x="${W-4}" y="${H-3}" text-anchor="end" font-size="11" fill="var(--mute)">Today</text>`;
+ svg.innerHTML=g}
+function sugarSets(pid,n){const pre=[],post=[];series(pid,n,d=>d.sugar||null).forEach(x=>(x.v||[]).forEach(r=>(isPost(r.slot)?post:pre).push({i:x.i,y:r.v})));return [{c:'var(--p)',pts:pre},{c:'var(--acc)',pts:post}]}
+function drawCharts(){
+ const p=P(),n=st.range,q=s=>document.querySelector(s);
+ if(q('[data-ch=w]'))lineChart(q('[data-ch=w]'),{n,fmt:v=>v.toFixed(0),sets:(st.joint?PIDS:[st.pid]).map(id=>({c:P(id).color,line:true,pts:series(id,n,d=>d.weight||null).filter(x=>x.v).map(x=>({i:x.i,y:x.v}))}))});
+ if(q('[data-ch=s]'))lineChart(q('[data-ch=s]'),{n,band:[p.fLo,p.pHi],fmt:v=>toU(v,p),sets:sugarSets(st.pid,n)});
+ if(q('[data-ch=rs]'))lineChart(q('[data-ch=rs]'),{n:30,band:[p.fLo,p.pHi],fmt:v=>toU(v,p),sets:sugarSets(st.pid,30)});
+ if(q('[data-ch=k]'))barChart(q('[data-ch=k]'),{n,goal:p.walkGoal,vals:series(st.pid,n,d=>d.walk?.min||null)});
+}
+new ResizeObserver(()=>drawCharts()).observe($('#view'));
+
+/* ================= sheets ================= */
+function sugarSheet(pre){const p=P();st.slot=pre?.slot||autoSlot(p);
+ openSheet(`<h3>Blood sugar</h3><div class="field"><input id="sv" class="numin" type="number" inputmode="decimal" placeholder="${p.unit==='mmol/L'?'6.5':'120'}" value="${pre?.v?esc(toU(pre.v,p)):''}" aria-label="Reading"><div class="note" style="text-align:center">${esc(p.unit)}</div></div>
+ <div class="field"><label>When</label>${chips('slot',slotsFor(p),st.slot)}</div><div class="field"><label for="stime">Time</label><input id="stime" type="time" value="${nowHM()}"></div><button class="primary acc" data-act="savesugar">Save reading</button>`);
+ setTimeout(()=>$('#sv')?.focus(),250)}
+function weightSheet(pre){const lw=lastWeight(),v=pre??(getDay().weight||lw?.weight||'');
+ openSheet(`<h3>Weight</h3><div class="step"><button data-act="wstep" data-n="-0.1" aria-label="Minus 0.1">−</button><input id="wv" class="numin" type="number" inputmode="decimal" step="0.1" value="${v?Number(v).toFixed(1):''}" placeholder="80.0" aria-label="Weight in kg"><button data-act="wstep" data-n="0.1" aria-label="Plus 0.1">+</button></div><div class="note" style="text-align:center">kg${lw?' · last '+lw.weight.toFixed(1)+' on '+short(lw.date):''}</div><button class="primary acc" data-act="saveweight" style="margin-top:16px">Save weight</button>`)}
+function walkSheet(){const w=getDay().walk;st.wmin=w?.min||120;
+ openSheet(`<h3>Walking</h3><div class="field"><label>How long?</label><div class="quick" style="margin-top:0">${[30,45,60,90,120,150].map(m=>`<button class="chip${m===st.wmin?' on':''}" data-act="wpick" data-m="${m}">${fmtMin(m)}</button>`).join('')}</div></div>
+ <div class="grid2" style="margin:0"><div class="field"><label for="wm">Minutes</label><input id="wm" type="number" inputmode="numeric" value="${st.wmin}"></div><div class="field"><label for="ws">Steps (optional)</label><input id="ws" type="number" inputmode="numeric" value="${w?.steps||''}" placeholder="e.g. 12000"></div></div>
+ <div class="note" style="margin-top:-4px">Calories are worked out from your weight and walking time. Copy steps from Samsung Health or Google Fit if you like.</div><button class="primary acc" data-act="savewalk">Save walk</button>${w?'<button class="ghost" data-act="delwalk">Remove walk</button>':''}`)}
+function foodSheet(){const p=P();st.meal=autoMeal(p);
+ const freq={};daysOf(st.pid).forEach(d=>(d.food||[]).forEach(f=>{const k=f.name+'|'+(f.portion||'');freq[k]=freq[k]||{...f,c:0};freq[k].c++}));
+ st.usual=Object.values(freq).sort((a,b)=>b.c-a.c).slice(0,8);
+ openSheet(`<h3>Add food</h3><div class="field"><label>Meal</label>${chips('meal',mealsFor(p),st.meal)}</div>
+ <button class="primary acc" data-act="snap" style="margin:0 0 14px">${I.cam}Snap your plate</button>
+ <div class="field"><label for="ftxt">Or type what you ate</label><textarea id="ftxt" placeholder="2 dosa with sambar and a karak chai"></textarea><button class="ghost" data-act="aitext">Work out calories</button><div id="aiout"></div></div>
+ ${st.usual.length?`<div class="field"><label>Your usual</label><div class="quick" style="margin-top:0">${st.usual.map((u,i)=>`<button class="chip" data-act="addusual" data-i="${i}">${esc(u.name)} · ${Math.round(u.kcal)}</button>`).join('')}</div></div>`:''}
+ <div class="field"><label for="fq">Common foods</label><input id="fq" type="search" placeholder="Search puttu, biryani, chapati…"></div><div class="list" id="flist">${foodList('')}</div>`)}
+function foodList(q){q=q.toLowerCase();return FOODS.map((f,i)=>({f,i})).filter(x=>x.f[0].toLowerCase().includes(q)).map(({f,i})=>`<div class="row"><div class="t"><b>${esc(f[0])}</b><span>${esc(f[1])} · ${f[3]} g carbs</span></div><div class="n">${f[2]}</div><button class="del" style="color:var(--acc)" data-act="addfood" data-i="${i}" aria-label="Add ${esc(f[0])}">${I.plus}</button></div>`).join('')||'<div class="empty">No match. Try typing it above.</div>'}
+function medSheet(pre){st.mt='Morning';openSheet(`<h3>Add medicine</h3><div class="field"><label for="mn">Name</label><input id="mn" type="text" value="${esc(pre?.name||'')}" placeholder="Medicine name"></div><div class="field"><label for="md">Dose</label><input id="md" type="text" value="${esc(pre?.dose||'')}" placeholder="e.g. 500 mg, 1 tablet"></div><div class="field"><label>Times</label>${chips('mt',['Morning','Afternoon','Night','Morning + Night'],'Morning')}</div><div class="field"><label for="mtx">Or exact times</label><input id="mtx" type="text" placeholder="08:00, 20:00"></div><button class="primary acc" data-act="savemed">Save medicine</button>`)}
+
+/* ================= snap ================= */
+let aiCancelled=false,lastFood=null;
+const SNAP_PROMPT=`You are the photo reader inside a personal diabetes and weight-loss diary used by a Kerala (South Indian) couple living in Dubai.
+Look at the photo and decide what it shows. Reply with ONLY one JSON object, in one of these shapes:
+{"type":"food","items":[{"name":"Puttu","portion":"1 piece (~150 g)","kcal":200,"carbs":42}],"note":"one short line on what was hard to judge"}
+{"type":"glucometer","value":132,"unit":"mg/dL"}
+{"type":"scale","kg":82.4}
+{"type":"medicine","name":"Glycomet","dose":"500 mg"}
+{"type":"other","message":"short description of what you see"}
+Rules: for food, list each distinct dish visible with a realistic portion estimated from the photo (plate size, utensils). You know Kerala, South Indian, Arabic, Gulf and common international dishes. kcal and carbs (grams) are numbers for the portion shown. For a glucose meter or weighing scale, read the number exactly as displayed; give unit "mmol/L" if the meter shows mmol/L; convert pounds to kg. For medicine, read the brand name and strength from the box or strip. No medical advice.`;
+function needAI(){openSheet(`<h3>Turn on photo reading</h3><p class="sub">${navigator.onLine?'Photo-to-calories uses Google Gemini through your free Firebase project. Add your Firebase settings in Me → Sync & photo AI.':'You are offline. Photo reading needs the internet. You can still pick foods from the list.'}</p>${navigator.onLine?'<button class="primary" data-act="tab" data-t="me">Open settings</button>':''}<button class="ghost" data-act="food">Add food manually</button>`)}
+async function runSnap(file){
+ const url=URL.createObjectURL(file);aiCancelled=false;
+ openSheet(`<img class="photo" src="${url}" alt="Your photo"><div class="think"><span class="spin"></span>Looking at your photo…</div><button class="ghost" data-act="close">Cancel</button>`);
+ try{const r=await askAI(SNAP_PROMPT,file);if(!aiCancelled)handleSnap(r,url)}
+ catch(e){if(!aiCancelled)openSheet(`<img class="photo" src="${url}" alt=""><h3>Couldn't read that</h3><p class="sub">${esc(aiErr(e))}</p><button class="primary" data-act="snap">Try another photo</button><button class="ghost" data-act="food">Add food manually</button>`)}}
+function handleSnap(r,url){
+ const p=P(),img=url?`<img class="photo" src="${url}" alt="">`:'';
+ if(r?.type==='glucometer'&&num(r.value)){let v=num(r.value);if(String(r.unit||'').toLowerCase().includes('mmol')||v<35)v=v*18;
+  if(!p.sugarOn){toast('Sugar tracking is off for '+p.name);closeSheet();return}
+  sugarSheet({v,slot:autoSlot(p)});toast('Read '+toU(v,p)+' '+p.unit+'. Check and save.');return}
+ if(r?.type==='scale'&&num(r.kg)){weightSheet(num(r.kg));toast('Read '+num(r.kg).toFixed(1)+' kg. Check and save.');return}
+ if(r?.type==='medicine'&&r.name){medSheet({name:String(r.name),dose:String(r.dose||'')});return}
+ if(r?.type==='food'&&Array.isArray(r.items)&&r.items.length){showFood(r.items,r.note,img);return}
+ openSheet(`${img}<h3>Not sure what this is</h3><p class="sub">${esc(r?.message||'Try a photo of a plate, glucose meter, scale or medicine box.')}</p><button class="primary" data-act="snap">Try another photo</button>`)}
+function showFood(items,note,img=''){
+ lastFood=items.slice(0,12).map(x=>({name:String(x.name||'Food').slice(0,60),portion:String(x.portion||'').slice(0,60),kcal:num(x.kcal)||0,carbs:num(x.carbs)||0,on:true}));
+ st.mult=1;st.meal=st.meal||autoMeal(P());st.fnote=note?String(note):'';st.fimg=img;paintFood()}
+function paintFood(){
+ const p=P(),on=lastFood.filter(x=>x.on),tot=on.reduce((a,x)=>a+x.kcal,0)*st.mult,tc=on.reduce((a,x)=>a+x.carbs,0)*st.mult;
+ openSheet(`${st.fimg}<h3>${Math.round(tot)} kcal · ${Math.round(tc)} g carbs</h3>
+ <div class="card" style="padding:4px 14px">${lastFood.map((x,i)=>`<div class="row"><button class="chk${x.on?' on':''}" data-act="tgl" data-i="${i}" aria-label="Include ${esc(x.name)}">${x.on?I.check:''}</button><div class="t"><b>${esc(x.name)}</b><span>${esc(x.portion)} · ${Math.round(x.carbs*st.mult)} g carbs</span></div><div class="n">${Math.round(x.kcal*st.mult)}</div></div>`).join('')}</div>
+ <div class="field"><label>Portion size</label>${chips('mult',['½','1','1½','2'],{0.5:'½',1:'1',1.5:'1½',2:'2'}[st.mult])}</div>
+ <div class="field"><label>Meal</label>${chips('meal',mealsFor(p),st.meal)}</div>
+ ${st.fnote?`<div class="note" style="margin:-4px 0 10px">${esc(st.fnote)}</div>`:''}<div class="note" style="margin:-4px 0 10px">Photo calories are estimates. Untick anything that's wrong.</div>
+ <button class="primary acc" data-act="savefood">Add to ${esc(st.meal)}</button>`)}
+
+/* ================= actions ================= */
+let deferredInstall=null;
+const A={
+ tab:d=>{st.tab=d.t;closeSheet();if(d.t==='cal')st.month=st.date.slice(0,7);render();scrollTo(0,0)},
+ who:d=>{st.pid=d.p;LS.set('hd_pid',d.p);render()},
+ shift:d=>{st.date=addDays(st.date,+d.n);render()},
+ gotoday:()=>{st.date=today();render()},
+ mon:d=>{const[y,m]=st.month.split('-').map(Number),x=new Date(y,m-1+(+d.n),1);st.month=x.getFullYear()+'-'+pad(x.getMonth()+1);render()},
+ pickday:d=>{st.date=d.d;st.tab='today';render();scrollTo(0,0)},
+ range:d=>{st.range=+d.r;render()},
+ joint:d=>{st.joint=d.v==='1';render()},
+ close:closeSheet,
+ sugar:()=>{if(!P().sugarOn){toast('Turn on sugar tracking in Me');return}sugarSheet()},weight:()=>weightSheet(),walk:walkSheet,food:foodSheet,addmed:()=>medSheet(),
+ pick:(d,b)=>{b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));
+  if(d.g==='mult'){st.mult={'½':.5,'1':1,'1½':1.5,'2':2}[d.v];paintFood();return}
+  if(d.g==='meal'){st.meal=d.v;const sb=$('#sheet [data-act=savefood]');if(sb)sb.textContent='Add to '+d.v;return}
+  st[d.g]=d.v},
+ savesugar:()=>{const p=P(),v=num($('#sv').value);if(!v){toast('Enter a reading');return}
+  const mg=fromU(v,p);if(mg<20||mg>600){toast('That number looks off. Check it.');return}
+  const d=getDay();d.sugar.push({id:uid(),v:Math.round(mg),slot:st.slot,t:$('#stime').value||nowHM()});saveDay(d);closeSheet();
+  const [lab]=status(mg,st.slot,p);toast(lab==='In range'?'Saved: in range':'Saved: '+lab.toLowerCase())},
+ delsugar:d=>{const x=getDay();x.sugar=x.sugar.filter(s=>s.id!==d.id);saveDay(x)},
+ wstep:d=>{const i=$('#wv');i.value=((num(i.value)||lastWeight()?.weight||70)+(+d.n)).toFixed(1)},
+ saveweight:()=>{const v=num($('#wv').value);if(!v||v<25||v>300){toast('Enter your weight in kg');return}const d=getDay();d.weight=Math.round(v*10)/10;saveDay(d);closeSheet();toast('Weight saved')},
+ wpick:(d,b)=>{b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('#wm').value=d.m},
+ savewalk:()=>{const m=num($('#wm').value);if(!m){toast('Enter minutes');return}setWalk(m,num($('#ws').value));closeSheet()},
+ qwalk:d=>{const w=getDay().walk;setWalk((w?.min||0)+(+d.m),w?.steps||null)},
+ delwalk:()=>{const d=getDay();d.walk=null;saveDay(d);closeSheet()},
+ water:d=>{const x=getDay();x.water=Math.max(0,(x.water||0)+(+d.n));saveDay(x)},
+ delfood:d=>{const x=getDay();x.food=x.food.filter(f=>f.id!==d.id);saveDay(x)},
+ addfood:d=>{const f=FOODS[+d.i];addFoods([{name:f[0],portion:f[1],kcal:f[2],carbs:f[3]}]);toast(f[0]+' added')},
+ addusual:d=>{const u=st.usual[+d.i];addFoods([{name:u.name,portion:u.portion,kcal:u.kcal,carbs:u.carbs}]);toast(u.name+' added')},
+ aitext:async()=>{const t=$('#ftxt').value.trim();if(!t){toast('Type what you ate');return}
+  if(!aiReady()){needAI();return}
+  const out=$('#aiout');out.innerHTML='<div class="think"><span class="spin"></span>Working it out…</div>';
+  try{const r=await askAI(`Estimate calories for this meal eaten by someone in Dubai with Kerala food habits: "${t.slice(0,400)}". Reply with ONLY JSON: {"items":[{"name":"Dosa","portion":"2 pieces","kcal":260,"carbs":40}],"note":"one short line on assumptions"}. kcal and carbs (grams) are numbers.`);
+   if(Array.isArray(r?.items)&&r.items.length)showFood(r.items,r.note);else out.innerHTML='<div class="note">Could not work that out. Try simpler words.</div>'}
+  catch(e){if($('#aiout'))$('#aiout').innerHTML=`<div class="note">${esc(aiErr(e))}</div>`}},
+ tgl:d=>{lastFood[+d.i].on=!lastFood[+d.i].on;paintFood()},
+ savefood:()=>{const it=lastFood.filter(x=>x.on);if(!it.length){toast('Nothing selected');return}
+  const pre={0.5:'½ × ',1.5:'1½ × ',2:'2 × '}[st.mult]||'';
+  addFoods(it.map(x=>({name:x.name,portion:pre+x.portion,kcal:Math.round(x.kcal*st.mult),carbs:Math.round(x.carbs*st.mult)})));closeSheet();toast('Added to '+st.meal)},
+ med:d=>{const x=getDay();if(x.meds[d.k])delete x.meds[d.k];else x.meds[d.k]=nowHM();saveDay(x)},
+ savemed:()=>{const name=$('#mn').value.trim();if(!name){toast('Enter the medicine name');return}
+  let times=$('#mtx').value.split(/[,\s]+/).map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0'));
+  if(!times.length)times={Morning:['08:00'],Afternoon:['14:00'],Night:['21:00'],'Morning + Night':['08:00','21:00']}[st.mt||'Morning'];
+  const p=clone(P());p.meds=[...(p.meds||[]),{id:uid(),name:name.slice(0,60),dose:$('#md').value.trim().slice(0,40),times}];saveProfile(st.pid,p);closeSheet();toast('Medicine added')},
+ delmed:d=>{const p=clone(P());p.meds=p.meds.filter(m=>m.id!==d.id);saveProfile(st.pid,p)},
+ saveme:()=>{const p=clone(P()),g=k=>document.querySelector(`[data-f=${k}]`)?.value,on=gr=>document.querySelector(`.chip.on[data-g=${gr}]`)?.dataset.v;
+  p.name=(g('name')||'').trim().slice(0,20)||p.name;
+  for(const k of['heightCm','goalKg','kcal','walkGoal','waterGoal']){const v=num(g(k));p[k]=v||((k==='heightCm'||k==='goalKg')?null:p[k])}
+  if(p.sugarOn)for(const k of['fLo','fHi','pHi']){const v=num(g(k));if(v)p[k]=Math.round(fromU(v,p))}
+  if(on('unit'))p.unit=on('unit');if(on('sugarOn'))p.sugarOn=on('sugarOn')==='Yes';if(on('ramadan'))p.ramadan=on('ramadan')==='On';
+  saveProfile(st.pid,p);toast('Saved')},
+ snap:()=>{if(!aiReady()){needAI();return}$('#cam').value='';$('#cam').click()},
+ notif:async()=>{try{const r=await Notification.requestPermission();toast(r==='granted'?'Notifications on':'Notifications are blocked in your phone settings');render()}catch(e){}},
+ install:async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;render()},
+ savecfg:()=>{const t=$('#fbcfg').value,o={};
+  for(const k of['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId']){const m=t.match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)o[k]=m[1]}
+  cfg.model=($('#aimodel').value||'gemini-3.6-flash').trim();
+  if(!o.apiKey||!o.projectId||!o.appId){toast('That config is missing apiKey, projectId or appId');return}
+  cfg.fb=o;LS.set('hd_cfg',cfg);toast('Saved. Reloading…');setTimeout(()=>location.reload(),600)},
+ clearcfg:()=>{cfg.fb=null;LS.set('hd_cfg',cfg);location.reload()},
+ signin:signIn,
+ signout:()=>{FB&&FB.authLib.signOut(FB.auth)},
+ print:()=>window.print(),
+ export:()=>{const blob=new Blob([JSON.stringify({app:'health-diary',v:1,at:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='health-diary-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();toast('Backup downloaded')},
+ import:()=>{$('#imp').value='';$('#imp').click()}
+};
+function setWalk(min,steps){const d=getDay(),kg=lastWeight()?.weight||75;
+ d.walk={min:Math.round(min),steps:steps?Math.round(steps):null,kcal:Math.round(3.5*kg*min/60)};saveDay(d);toast(fmtMin(Math.round(min))+' walk saved')}
+function addFoods(list){const d=getDay(),t=nowHM(),m=st.meal||autoMeal(P());list.forEach(f=>d.food.push({id:uid(),meal:m,t,...f}));saveDay(d)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
+document.addEventListener('input',e=>{if(e.target.id==='fq')$('#flist').innerHTML=foodList(e.target.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#cam').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)runSnap(f)});
+$('#imp').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;
+ try{const o=JSON.parse(await f.text());const d=o.data||o;if(!d.days)throw 0;
+  for(const k in d.days){S.days[k]=d.days[k];push('days',k,d.days[k])}for(const k in (d.profiles||{})){S.profiles[k]=d.profiles[k];push('profiles',k,d.profiles[k])}
+  saveLocal();render();toast('Backup restored')}catch(err){toast('That file is not a Health Diary backup')}});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(st.tab==='me')render()});
+window.addEventListener('online',()=>{syncNote='';render()});
+window.addEventListener('offline',()=>{syncNote='Offline: changes are saved and will sync later';render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(st.date<today()&&st.tab==='today'){}checkMeds();render()}});
+
+/* ================= boot ================= */
+if(!cfg.fb)syncNote='';
+render();
+const a0=new URLSearchParams(location.search).get('a');
+if(a0){history.replaceState(null,'',location.pathname);
+ if(a0==='snap')openSheet(`<h3>Snap a photo</h3><p class="sub">Food, glucose meter, weighing scale or medicine box.</p><button class="primary acc" data-act="snap">${I.cam}Open camera</button>`);
+ else if(A[a0])A[a0]({})}
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+startFirebase();
+setInterval(checkMeds,60000);setTimeout(checkMeds,3000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "Health Diary",
+  "short_name": "Health Diary",
+  "description": "Sugar, weight, food calories, medicines and walking for two.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f2ee",
+  "theme_color": "#ff5a36",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Snap food", "short_name": "Snap", "url": "./?a=snap", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Add sugar reading", "short_name": "Sugar", "url": "./?a=sugar", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Add weight", "short_name": "Weight", "url": "./?a=weight", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Add food", "short_name": "Food", "url": "./?a=food", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}

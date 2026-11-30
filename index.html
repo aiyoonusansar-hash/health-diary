@@ -277,7 +277,9 @@ function status(v,slot,p){
 }
 const daysOf=p=>Object.values(S.days).filter(d=>d.pid===p);
 function lastWeight(p=st.pid,upTo=st.date){let b=null;for(const d of daysOf(p))if(d.weight&&d.date<=upTo&&(!b||d.date>b.date))b=d;return b}
-function wEntries(p){return daysOf(p).filter(d=>d.weight).map(d=>({date:d.date,w:d.weight})).sort((a,b)=>a.date<b.date?-1:1)}
+const wAM=d=>d.wAM??((d.wPM==null&&d.weight)?d.weight:null),wPM=d=>d.wPM??null;
+const amPm=d=>{const a=wAM(d),b=wPM(d);return [a!=null?'Morning '+a.toFixed(1):'',b!=null?'Night '+b.toFixed(1):''].filter(Boolean).join(' · ')};
+function wEntries(p){return daysOf(p).filter(d=>d.weight).map(d=>({date:d.date,w:d.weight,d})).sort((a,b)=>a.date<b.date?-1:1)}
 function wChange(p,days){const e=wEntries(p);if(e.length<2)return null;const last=e[e.length-1];
  let base=null;if(days==null)base=e[0];else{const t=addDays(last.date,-days);for(const x of e)if(x.date<=t)base=x;if(!base)base=e[0]}
  if(base.date===last.date)return null;return {diff:last.w-base.w,from:base.date,to:last.date,fw:base.w,tw:last.w,days:Math.round((parse(last.date)-parse(base.date))/864e5)}}
@@ -400,7 +402,7 @@ function vToday(){
   else h+=`<button class="card tap" data-act="sugar"><div class="lbl">${I.drop}Sugar</div><div class="big" style="color:var(--mute)">—</div><div class="sub">Tap to add a reading</div></button>`;
  }else{const w=d.walk;h+=`<button class="card tap" data-act="walk"><div class="lbl">${I.walk}Walk</div><div class="big">${w?fmtMin(w.min):'—'}</div><div class="sub">${w?Math.round(w.kcal)+' kcal burned':'Tap to add your walk'}</div></button>`}
  if(d.weight){const dl=pw?d.weight-pw.weight:null;
-  h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big">${d.weight.toFixed(1)}<small>kg</small></div><div class="sub">${dl===null?'First entry':`<span style="color:${dl<=0?'var(--ok)':'var(--warn)'};font-weight:800">${dl>0?'+':''}${dl.toFixed(1)} kg</span> since ${short(pw.date)}`}${(()=>{const c=wChange(st.pid,5);return c&&c.days>=2?`<br><span style="color:${kgCol(c.diff)};font-weight:800">${kg(c.diff)}</span> in ${c.days} days`:''})()}</div></button>`}
+  h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big">${d.weight.toFixed(1)}<small>kg</small></div><div class="sub" style="color:var(--ink);font-weight:700">${amPm(d)}${wAM(d)!=null&&wPM(d)!=null?` <span style="color:var(--mute);font-weight:600">(${kg(wPM(d)-wAM(d))} by night)</span>`:''}</div><div class="sub">${dl===null?'First entry':`<span style="color:${dl<=0?'var(--ok)':'var(--warn)'};font-weight:800">${dl>0?'+':''}${dl.toFixed(1)} kg</span> since ${short(pw.date)}`}${(()=>{const c=wChange(st.pid,5);return c&&c.days>=2?`<br><span style="color:${kgCol(c.diff)};font-weight:800">${kg(c.diff)}</span> in ${c.days} days`:''})()}</div></button>`}
  else h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big" style="color:var(--mute)">—</div><div class="sub">${lw?'Last: '+lw.weight.toFixed(1)+' kg':'Tap to log today'}</div></button>`;
  h+='</div>';
  // medicines
@@ -489,8 +491,8 @@ function vProg(){
   const both=PIDS.map(id=>({id,c:wChange(id,per)}));
   if(both.some(x=>x.c))h+=`<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">${both.map(x=>`<div><b style="color:${x.c?kgCol(x.c.diff):'var(--mute)'}">${x.c?kg(x.c.diff):'—'}</b><span>${esc(P(x.id).name)} ${per==null?'total':per+' days'}</span></div>`).join('')}</div>`;
   const e=wEntries(st.pid).reverse(),show=st.wall?e:e.slice(0,10);
-  if(e.length){h+=`<div class="meal" style="margin-top:16px">Weight log</div>`+show.map((x,i)=>{const prev=e[e.indexOf(x)+1],df=prev?x.w-prev.w:null;
-   return `<div class="row"><div class="t"><b>${fmtD(x.date)}</b><span>${prev?'vs '+short(prev.date):'First entry'}</span></div><div class="n">${x.w.toFixed(1)} kg</div><div class="n" style="min-width:70px;color:${df==null?'var(--mute)':kgCol(df)}">${df==null?'—':kg(df)}</div></div>`}).join('');
+  if(e.length){h+=`<div class="meal" style="margin-top:16px">Weight log (change uses morning weight)</div>`+show.map((x,i)=>{const prev=e[e.indexOf(x)+1],df=prev?x.w-prev.w:null;
+   return `<div class="row"><div class="t"><b>${fmtD(x.date)}</b><span>${esc(amPm(x.d))}${prev?' · vs '+short(prev.date):''}</span></div><div class="n">${x.w.toFixed(1)} kg</div><div class="n" style="min-width:70px;color:${df==null?'var(--mute)':kgCol(df)}">${df==null?'—':kg(df)}</div></div>`}).join('');
    if(e.length>10)h+=`<button class="ghost" data-act="wall">${st.wall?'Show less':'Show all '+e.length+' entries'}</button>`;
    const first=e[e.length-1],now=e[0];if(e.length>1)h+=`<div class="insight">Since you started on ${short(first.date)}: <b style="color:${kgCol(now.w-first.w)}">${kg(now.w-first.w)}</b> (${first.w.toFixed(1)} → ${now.w.toFixed(1)} kg)</div>`}
   h+='</div>'}
@@ -520,7 +522,7 @@ function vReport(){
  <div class="kpis" style="margin-top:12px">${p.sugarOn?`<div><b>${s.f?toU(s.f,p):'—'}</b><span>avg fasting (${esc(p.unit)})</span></div><div><b>${s.po?toU(s.po,p):'—'}</b><span>avg after meals</span></div><div><b>${s.a1c?s.a1c+'%':'—'}</b><span>est. HbA1c</span></div>`:''}<div><b>${ws.length?ws[ws.length-1].toFixed(1)+' kg':'—'}</b><span>latest weight</span></div><div><b>${ws.length>1?((ws[ws.length-1]-ws[0])>0?'+':'')+(ws[ws.length-1]-ws[0]).toFixed(1)+' kg':'—'}</b><span>weight change</span></div><div><b>${s.inr!=null&&p.sugarOn?s.inr+'%':'—'}</b><span>readings in range</span></div></div>
  ${p.sugarOn?`<h2>Sugar trend</h2><div class="fig"><svg data-ch="rs"></svg></div><div class="note">Targets: fasting ${toU(p.fLo,p)}–${toU(p.fHi,p)}, after meals under ${toU(p.pHi,p)} ${esc(p.unit)}.</div>`:''}
  <h2>Medicines</h2>${p.meds.length?`<table><tr><th>Medicine</th><th>Dose</th><th>Times</th><th class="num">Taken</th></tr>${p.meds.map(m=>{let due=0,tk=0;days.forEach(x=>(m.times||[]).forEach(t=>{due++;if(x.d.meds?.[m.id+'@'+t])tk++}));return `<tr><td>${esc(m.name)}</td><td>${esc(m.dose||'')}</td><td>${esc((m.times||[]).join(', '))}</td><td class="num">${due?Math.round(100*tk/due)+'%':'—'}</td></tr>`}).join('')}</table>`:'<div class="empty">None recorded.</div>'}
- <h2>Daily log</h2><table><tr><th>Date</th>${p.sugarOn?'<th>Sugar readings</th>':''}<th class="num">Weight</th><th class="num">kcal</th><th class="num">Walk</th></tr>${days.map(x=>{const d=x.d;return `<tr><td style="white-space:nowrap">${short(d.date)}</td>${p.sugarOn?`<td>${(d.sugar||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(r=>esc(r.slot)+' '+toU(r.v,p)).join(', ')||'—'}</td>`:''}<td class="num">${d.weight?d.weight.toFixed(1):'—'}</td><td class="num">${d.food?.length?Math.round(d.food.reduce((a,f)=>a+(+f.kcal||0),0)):'—'}</td><td class="num">${d.walk?.min?fmtMin(d.walk.min):'—'}</td></tr>`}).join('')}</table>
+ <h2>Daily log</h2><table><tr><th>Date</th>${p.sugarOn?'<th>Sugar readings</th>':''}<th class="num">Weight (AM / PM)</th><th class="num">kcal</th><th class="num">Walk</th></tr>${days.map(x=>{const d=x.d;return `<tr><td style="white-space:nowrap">${short(d.date)}</td>${p.sugarOn?`<td>${(d.sugar||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(r=>esc(r.slot)+' '+toU(r.v,p)).join(', ')||'—'}</td>`:''}<td class="num">${d.weight?(wPM(d)!=null&&wAM(d)!=null?wAM(d).toFixed(1)+' / '+wPM(d).toFixed(1):d.weight.toFixed(1)):'—'}</td><td class="num">${d.food?.length?Math.round(d.food.reduce((a,f)=>a+(+f.kcal||0),0)):'—'}</td><td class="num">${d.walk?.min?fmtMin(d.walk.min):'—'}</td></tr>`}).join('')}</table>
  <div class="note">Self-recorded with Health Diary. Calorie values are estimates.</div></div>`;
  return h;
 }
@@ -603,8 +605,9 @@ function sugarSheet(pre){const p=P();st.slot=pre?.slot||autoSlot(p);
  openSheet(`<h3>Blood sugar</h3><div class="field"><input id="sv" class="numin" type="number" inputmode="decimal" placeholder="${p.unit==='mmol/L'?'6.5':'120'}" value="${pre?.v?esc(toU(pre.v,p)):''}" aria-label="Reading"><div class="note" style="text-align:center">${esc(p.unit)}</div></div>
  <div class="field"><label>When</label>${chips('slot',slotsFor(p),st.slot)}</div><div class="field"><label for="stime">Time</label><input id="stime" type="time" value="${nowHM()}"></div><button class="primary acc" data-act="savesugar">Save reading</button>`);
  setTimeout(()=>$('#sv')?.focus(),250)}
-function weightSheet(pre){const lw=lastWeight(),v=pre??(getDay().weight||lw?.weight||'');
- openSheet(`<h3>Weight</h3><div class="step"><button data-act="wstep" data-n="-0.1" aria-label="Minus 0.1">−</button><input id="wv" class="numin" type="number" inputmode="decimal" step="0.1" value="${v?Number(v).toFixed(1):''}" placeholder="80.0" aria-label="Weight in kg"><button data-act="wstep" data-n="0.1" aria-label="Plus 0.1">+</button></div><div class="note" style="text-align:center">kg${lw?' · last '+lw.weight.toFixed(1)+' on '+short(lw.date):''}</div><button class="primary acc" data-act="saveweight" style="margin-top:16px">Save weight</button>`)}
+function weightSheet(pre,slot){const d=getDay(),lw=lastWeight();st.wslot=slot||(new Date().getHours()>=15?'Night':'Morning');
+ const cur=st.wslot==='Morning'?wAM(d):wPM(d),v=pre??(cur||d.weight||lw?.weight||'');
+ openSheet(`<h3>Weight</h3><div class="field"><label>When</label>${chips('wslot',['Morning','Night'],st.wslot)}</div><div class="step"><button data-act="wstep" data-n="-0.1" aria-label="Minus 0.1">−</button><input id="wv" class="numin" type="number" inputmode="decimal" step="0.1" value="${v?Number(v).toFixed(1):''}" placeholder="80.0" aria-label="Weight in kg"><button data-act="wstep" data-n="0.1" aria-label="Plus 0.1">+</button></div><div class="note" style="text-align:center">kg${amPm(d)?' · today: '+esc(amPm(d)):lw?' · last '+lw.weight.toFixed(1)+' on '+short(lw.date):''}</div><div class="note" style="text-align:center">Trends and summaries use your morning weight (before breakfast is most accurate).</div><button class="primary acc" data-act="saveweight" style="margin-top:16px">Save ${st.wslot.toLowerCase()} weight</button>`)}
 function walkSheet(){const w=getDay().walk;st.wmin=w?.min||120;
  openSheet(`<h3>Walking</h3><div class="field"><label>How long?</label><div class="quick" style="margin-top:0">${[30,45,60,90,120,150].map(m=>`<button class="chip${m===st.wmin?' on':''}" data-act="wpick" data-m="${m}">${fmtMin(m)}</button>`).join('')}</div></div>
  <div class="grid2" style="margin:0"><div class="field"><label for="wm">Minutes</label><input id="wm" type="number" inputmode="numeric" value="${st.wmin}"></div><div class="field"><label for="ws">Steps (optional)</label><input id="ws" type="number" inputmode="numeric" value="${w?.steps||''}" placeholder="e.g. 12000"></div></div>
@@ -683,6 +686,7 @@ const A={
  sugar:()=>{if(!P().sugarOn){toast('Turn on sugar tracking in Me');return}sugarSheet()},weight:()=>weightSheet(),walk:walkSheet,food:foodSheet,addmed:()=>medSheet(),
  pick:(d,b)=>{b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));
   if(d.g==='mult'){st.mult={'½':.5,'1':1,'1½':1.5,'2':2}[d.v];paintFood();return}
+  if(d.g==='wslot'){weightSheet(null,d.v);return}
   if(d.g==='meal'){st.meal=d.v;const sb=$('#sheet [data-act=savefood]');if(sb)sb.textContent='Add to '+d.v;return}
   st[d.g]=d.v},
  savesugar:()=>{const p=P(),v=num($('#sv').value);if(!v){toast('Enter a reading');return}
@@ -691,7 +695,7 @@ const A={
   const [lab]=status(mg,st.slot,p);toast(lab==='In range'?'Saved: in range':'Saved: '+lab.toLowerCase())},
  delsugar:d=>{const x=getDay();x.sugar=x.sugar.filter(s=>s.id!==d.id);saveDay(x)},
  wstep:d=>{const i=$('#wv');i.value=((num(i.value)||lastWeight()?.weight||70)+(+d.n)).toFixed(1)},
- saveweight:()=>{const v=num($('#wv').value);if(!v||v<25||v>300){toast('Enter your weight in kg');return}const d=getDay();d.weight=Math.round(v*10)/10;saveDay(d);closeSheet();toast('Weight saved')},
+ saveweight:()=>{const v=num($('#wv').value);if(!v||v<25||v>300){toast('Enter your weight in kg');return}const d=getDay();if(d.weight&&d.wAM==null&&d.wPM==null)d.wAM=d.weight;const r=Math.round(v*10)/10;if(st.wslot==='Night')d.wPM=r;else d.wAM=r;d.weight=d.wAM??d.wPM;saveDay(d);closeSheet();toast((st.wslot||'Morning')+' weight saved')},
  wpick:(d,b)=>{b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('#wm').value=d.m},
  savewalk:()=>{const m=num($('#wm').value);if(!m){toast('Enter minutes');return}setWalk(m,num($('#ws').value));closeSheet()},
  qwalk:d=>{const w=getDay().walk;setWalk((w?.min||0)+(+d.m),w?.steps||null)},

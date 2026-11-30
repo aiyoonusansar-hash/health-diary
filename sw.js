@@ -1,5 +1,5 @@
 /* Health Diary service worker: offline app shell + cached libraries */
-const VERSION = 'hd-v7';
+const VERSION = 'hd-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

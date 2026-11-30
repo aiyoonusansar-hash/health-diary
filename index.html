@@ -254,7 +254,7 @@ const DEF={
 const PIDS=['ansar','shahana'];
 const S=LS.get('hd_data',{profiles:{},days:{}});
 if(!S.profiles)S.profiles={};if(!S.days)S.days={};
-const st={pid:LS.get('hd_pid','ansar'),date:today(),tab:'today',month:today().slice(0,7),range:30,joint:false,meal:null,slot:null,mult:1};
+const st={pid:LS.get('hd_pid','ansar'),date:today(),tab:'today',month:today().slice(0,7),range:30,joint:false,wper:5,wall:false,meal:null,slot:null,mult:1};
 if(!PIDS.includes(st.pid))st.pid='ansar';
 let syncNote='';
 const cfg=LS.get('hd_cfg',{fb:null,model:'gemini-3.6-flash'});
@@ -273,6 +273,12 @@ function status(v,slot,p){
 }
 const daysOf=p=>Object.values(S.days).filter(d=>d.pid===p);
 function lastWeight(p=st.pid,upTo=st.date){let b=null;for(const d of daysOf(p))if(d.weight&&d.date<=upTo&&(!b||d.date>b.date))b=d;return b}
+function wEntries(p){return daysOf(p).filter(d=>d.weight).map(d=>({date:d.date,w:d.weight})).sort((a,b)=>a.date<b.date?-1:1)}
+function wChange(p,days){const e=wEntries(p);if(e.length<2)return null;const last=e[e.length-1];
+ let base=null;if(days==null)base=e[0];else{const t=addDays(last.date,-days);for(const x of e)if(x.date<=t)base=x;if(!base)base=e[0]}
+ if(base.date===last.date)return null;return {diff:last.w-base.w,from:base.date,to:last.date,fw:base.w,tw:last.w,days:Math.round((parse(last.date)-parse(base.date))/864e5)}}
+const kg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' kg';
+const kgCol=v=>v<0?'var(--ok)':v>0?'var(--warn)':'var(--mute)';
 function prevWeight(p,before){let b=null;for(const d of daysOf(p))if(d.weight&&d.date<before&&(!b||d.date>b.date))b=d;return b}
 
 /* ================= storage + sync ================= */
@@ -390,7 +396,7 @@ function vToday(){
   else h+=`<button class="card tap" data-act="sugar"><div class="lbl">${I.drop}Sugar</div><div class="big" style="color:var(--mute)">—</div><div class="sub">Tap to add a reading</div></button>`;
  }else{const w=d.walk;h+=`<button class="card tap" data-act="walk"><div class="lbl">${I.walk}Walk</div><div class="big">${w?fmtMin(w.min):'—'}</div><div class="sub">${w?Math.round(w.kcal)+' kcal burned':'Tap to add your walk'}</div></button>`}
  if(d.weight){const dl=pw?d.weight-pw.weight:null;
-  h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big">${d.weight.toFixed(1)}<small>kg</small></div><div class="sub">${dl===null?'First entry':`<span style="color:${dl<=0?'var(--ok)':'var(--warn)'};font-weight:800">${dl>0?'+':''}${dl.toFixed(1)} kg</span> since ${short(pw.date)}`}</div></button>`}
+  h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big">${d.weight.toFixed(1)}<small>kg</small></div><div class="sub">${dl===null?'First entry':`<span style="color:${dl<=0?'var(--ok)':'var(--warn)'};font-weight:800">${dl>0?'+':''}${dl.toFixed(1)} kg</span> since ${short(pw.date)}`}${(()=>{const c=wChange(st.pid,5);return c&&c.days>=2?`<br><span style="color:${kgCol(c.diff)};font-weight:800">${kg(c.diff)}</span> in ${c.days} days`:''})()}</div></button>`}
  else h+=`<button class="card tap" data-act="weight"><div class="lbl">${I.scale}Weight</div><div class="big" style="color:var(--mute)">—</div><div class="sub">${lw?'Last: '+lw.weight.toFixed(1)+' kg':'Tap to log today'}</div></button>`;
  h+='</div>';
  // medicines
@@ -473,6 +479,17 @@ function vProg(){
  h+=`<div class="card"><div class="lbl">${I.scale}Weight</div><div class="kpis"><div><b>${cur?cur.weight.toFixed(1):'—'}</b><span>kg now</span></div><div><b>${ws.length>1?((ws[ws.length-1].v-ws[0].v)>0?'+':'')+(ws[ws.length-1].v-ws[0].v).toFixed(1):'—'}</b><span>kg in ${n} days</span></div><div><b>${p.goalKg?(cur?(cur.weight-p.goalKg).toFixed(1):p.goalKg):'—'}</b><span>${p.goalKg?'kg to goal':'set a goal in Me'}</span></div></div>
  <div class="quick"><button class="chip${st.joint?'':' on'}" data-act="joint" data-v="0">${esc(p.name)}</button><button class="chip${st.joint?' on':''}" data-act="joint" data-v="1">Both of us</button></div>
  <div class="fig"><svg data-ch="w"></svg></div>${st.joint?`<div class="legend">${PIDS.map(id=>`<span><i class="dot" style="background:${P(id).color}"></i>${esc(P(id).name)}</span>`).join('')}</div>`:''}${pred?`<div class="insight">${pred}</div>`:''}${bmi?`<div class="note">BMI ${bmi.toFixed(1)}</div>`:''}</div>`;
+ {const per=st.wper,lab=per==null?'since you started':'in the last '+per+' days',c=wChange(st.pid,per);
+  h+=`<div class="card"><div class="lbl">${I.scale}Weight summary</div><div class="quick" style="margin-top:8px">${[3,5,7,14,30,null].map(d=>`<button class="chip${d===per?' on':''}" data-act="wper" data-d="${d==null?'all':d}">${d==null?'All':d+' days'}</button>`).join('')}</div>`;
+  h+=c?`<div style="margin-top:14px"><div class="big" style="color:${kgCol(c.diff)}">${kg(c.diff)}</div><div class="sub">${c.diff<0?'Lost':c.diff>0?'Gained':'No change'} ${lab} · ${c.fw.toFixed(1)} kg on ${short(c.from)} → ${c.tw.toFixed(1)} kg on ${short(c.to)}</div></div>`:'<div class="empty" style="margin-top:10px">Log your weight on at least 2 different days to see this.</div>';
+  const both=PIDS.map(id=>({id,c:wChange(id,per)}));
+  if(both.some(x=>x.c))h+=`<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">${both.map(x=>`<div><b style="color:${x.c?kgCol(x.c.diff):'var(--mute)'}">${x.c?kg(x.c.diff):'—'}</b><span>${esc(P(x.id).name)} ${per==null?'total':per+' days'}</span></div>`).join('')}</div>`;
+  const e=wEntries(st.pid).reverse(),show=st.wall?e:e.slice(0,10);
+  if(e.length){h+=`<div class="meal" style="margin-top:16px">Weight log</div>`+show.map((x,i)=>{const prev=e[e.indexOf(x)+1],df=prev?x.w-prev.w:null;
+   return `<div class="row"><div class="t"><b>${fmtD(x.date)}</b><span>${prev?'vs '+short(prev.date):'First entry'}</span></div><div class="n">${x.w.toFixed(1)} kg</div><div class="n" style="min-width:70px;color:${df==null?'var(--mute)':kgCol(df)}">${df==null?'—':kg(df)}</div></div>`}).join('');
+   if(e.length>10)h+=`<button class="ghost" data-act="wall">${st.wall?'Show less':'Show all '+e.length+' entries'}</button>`;
+   const first=e[e.length-1],now=e[0];if(e.length>1)h+=`<div class="insight">Since you started on ${short(first.date)}: <b style="color:${kgCol(now.w-first.w)}">${kg(now.w-first.w)}</b> (${first.w.toFixed(1)} → ${now.w.toFixed(1)} kg)</div>`}
+  h+='</div>'}
  if(p.sugarOn){const s=sugarStats(st.pid,n);
   const pw=[],pr=[];daysOf(st.pid).filter(d=>d.date>addDays(today(),-90)).forEach(d=>{const ps=(d.sugar||[]).filter(x=>isPost(x.slot)).map(x=>x.v);if(!ps.length)return;(d.walk?.min>=30?pw:pr).push(...ps)});
   let ins='';if(pw.length>=3&&pr.length>=3){const df=Math.round(avg(pr)-avg(pw));ins=df>0?`After-meal sugar is <b>${toU(df,p)} ${esc(p.unit)} lower</b> on days you walk.`:'No clear difference yet between walking days and rest days.'}
@@ -647,6 +664,8 @@ const A={
  pickday:d=>{st.date=d.d;st.tab='today';render();scrollTo(0,0)},
  range:d=>{st.range=+d.r;render()},
  joint:d=>{st.joint=d.v==='1';render()},
+ wper:d=>{st.wper=d.d==='all'?null:+d.d;render()},
+ wall:()=>{st.wall=!st.wall;render()},
  close:closeSheet,
  sugar:()=>{if(!P().sugarOn){toast('Turn on sugar tracking in Me');return}sugarSheet()},weight:()=>weightSheet(),walk:walkSheet,food:foodSheet,addmed:()=>medSheet(),
  pick:(d,b)=>{b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));

@@ -260,7 +260,8 @@ if(!S.profiles)S.profiles={};if(!S.days)S.days={};
 const st={pid:LS.get('hd_pid','ansar'),date:today(),tab:'today',month:today().slice(0,7),range:30,joint:false,wper:5,wall:false,meal:null,slot:null,mult:1};
 if(!PIDS.includes(st.pid))st.pid='ansar';
 let syncNote='';
-const cfg=LS.get('hd_cfg',{fb:null,model:'gemini-3.6-flash'});
+const FB_DEFAULT={apiKey:'AIzaSyBKRoZOiPzmAebHkMwZyQMaYZnmt74Mnbw',authDomain:'health-diary-1345f.firebaseapp.com',projectId:'health-diary-1345f',storageBucket:'health-diary-1345f.firebasestorage.app',messagingSenderId:'1029140758828',appId:'1:1029140758828:web:4d665a8c92176c01566c89'};
+const cfg=LS.get('hd_cfg',{fb:null,model:'gemini-3.6-flash'});if(!cfg.fb)cfg.fb=FB_DEFAULT;if(!cfg.model)cfg.model='gemini-3.6-flash';
 
 const P=(pid=st.pid)=>({...DEF[pid],...(S.profiles[pid]||{}),color:DEF[pid].color});
 const dayId=(p,d)=>p+'_'+d;
@@ -732,7 +733,7 @@ const A={
   cfg.model=($('#aimodel').value||'gemini-3.6-flash').trim();
   if(!o.apiKey||!o.projectId||!o.appId){toast('That config is missing apiKey, projectId or appId');return}
   cfg.fb=o;LS.set('hd_cfg',cfg);toast('Saved. Reloading…');setTimeout(()=>location.reload(),600)},
- clearcfg:()=>{cfg.fb=null;LS.set('hd_cfg',cfg);location.reload()},
+ clearcfg:()=>{cfg.fb=null;LS.set('hd_cfg',{fb:null,model:cfg.model});location.reload()},
  signin:signIn,
  signout:()=>{FB&&FB.authLib.signOut(FB.auth)},
  print:()=>window.print(),

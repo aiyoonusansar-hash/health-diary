@@ -174,6 +174,9 @@ textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script>
+window.addEventListener('error',function(e){var v=document.getElementById('view');if(v&&!v.innerHTML.trim())v.innerHTML='<div style="padding:20px;font:14px system-ui;background:#fff0eb;color:#111;border-radius:14px"><b>Health Diary could not start.</b><br>Please send this to Claude:<br><code style="word-break:break-all">'+String(e.message).replace(/</g,'&lt;')+' (line '+e.lineno+')</code></div>'});
+</script>
+<script>
 {
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s);

@@ -550,7 +550,7 @@ function vMe(){
  h+=`<details style="margin-top:12px"${cfg.fb?'':' open'}><summary style="font-weight:700;cursor:pointer">Firebase settings</summary><div class="field" style="margin-top:10px"><label for="fbcfg">Paste your Firebase web config</label><textarea id="fbcfg" class="code" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; };">${esc(cfg.fb?JSON.stringify(cfg.fb,null,1):'')}</textarea></div>
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
- h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button></div>
+ h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
  <div class="note" style="padding:0 4px">Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
@@ -734,6 +734,14 @@ const A={
   if(!o.apiKey||!o.projectId||!o.appId){toast('That config is missing apiKey, projectId or appId');return}
   cfg.fb=o;LS.set('hd_cfg',cfg);toast('Saved. Reloading…');setTimeout(()=>location.reload(),600)},
  clearcfg:()=>{cfg.fb=null;LS.set('hd_cfg',{fb:null,model:cfg.model});location.reload()},
+ clearask:()=>openSheet(`<h3>Start fresh?</h3><p class="sub">This permanently deletes data from this phone${FB&&FB.user?' and from your online account':''}. It can't be undone.</p>
+ <button class="primary" style="background:var(--bad);color:#fff" data-act="clearrun" data-m="entries">Delete all entries</button><div class="note" style="margin:4px 0 10px">Removes sugar, weight, food, walks, water and medicine ticks. Keeps names, goals and medicines.</div>
+ <button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearrun" data-m="all">Delete everything</button><div class="note" style="margin:4px 0 10px">Also resets names, goals and medicines to the start.</div>
+ <button class="ghost" data-act="close">Cancel</button>`),
+ clearrun:async d=>{const all=d.m==='all',ids=Object.keys(S.days),pids=all?Object.keys(S.profiles):[];
+  if(FB&&FB.user){try{await Promise.all([...ids.map(id=>FB.fs.deleteDoc(FB.fs.doc(FB.db,'families','home','days',id))),...pids.map(id=>FB.fs.deleteDoc(FB.fs.doc(FB.db,'families','home','profiles',id)))])}catch(e){toast('Could not delete online data. Check your connection and try again.');return}}
+  S.days={};if(all)S.profiles={};saveLocal();try{localStorage.removeItem('hd_sent')}catch(e){}
+  closeSheet();st.date=today();st.tab='today';render();scrollTo(0,0);toast(all?'Everything cleared':'All entries cleared')},
  signin:signIn,
  signout:()=>{FB&&FB.authLib.signOut(FB.auth)},
  print:()=>window.print(),

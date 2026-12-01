@@ -140,14 +140,6 @@ textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
 .insight{background:var(--accs);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:10px}
 .mic-on{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px #ff5a3633}}@media (prefers-reduced-motion:reduce){.mic-on{animation:none}}
 
-.ava{position:fixed;right:max(14px,calc(50vw - 246px));bottom:calc(96px + env(safe-area-inset-bottom));z-index:19;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#ffe3d9);border:3px solid #fff;box-shadow:0 10px 24px -8px #0006;overflow:hidden;padding:0}
-.ava img{width:118%;margin:-2% 0 0 -9%;display:block}
-.ava .bub{display:none}
-@keyframes bob{50%{transform:translateY(-4px)}}.ava{animation:bob 3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.ava{animation:none}}
-.chatlog{display:grid;gap:10px;margin:10px 0 14px}
-.msg{padding:10px 13px;border-radius:16px;font-size:15px;max-width:88%;line-height:1.45;white-space:pre-wrap}
-.msg.me{background:var(--ink);color:var(--bg);justify-self:end;border-bottom-right-radius:4px}
-.msg.ai{background:var(--soft);border:1px solid var(--line);border-bottom-left-radius:4px}
 .story{position:fixed;inset:0;z-index:50;display:none;color:#fff;overflow:hidden;user-select:none}
 .story.on{display:block}
 .story .bars{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
@@ -195,7 +187,6 @@ textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
 </div></nav>
 <div class="back" id="back" data-act="close"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
-<button class="ava" id="ava" data-act="chat" aria-label="Ask your AI buddy" hidden><img id="avaimg" alt=""></button>
 <div class="story" id="story" role="dialog" aria-label="Your week"></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -620,7 +611,7 @@ function vMe(){
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
  h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
- <div class="note" style="padding:0 4px">App version 16 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ <div class="note" style="padding:0 4px">App version 17 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
 
@@ -669,32 +660,6 @@ function greet(){const p=P(),h=new Date().getHours(),d=getDay(st.pid,today()),sc
  const m=moodNow();if(m==='cheer')return `${hi} ${nm}! ${sc.s} of 5 habits done today. You're on fire! What can I help with?`;
  if(m==='care')return `${hi} ${nm}. Today's numbers need a little care, but one walk can turn it around. Ask me anything.`;
  return `${hi} ${nm}! ${next?'Next up: '+next[0].toLowerCase()+'.':'All habits done today!'} How can I help?`}
-function updAva(){const b=$('#ava'),img=$('#avaimg');if(!b)return;const show=st.pid==='ansar'&&['today','prog','garden'].includes(st.tab);b.hidden=!show;if(show){const src=AV[moodNow()];if(img.getAttribute('src')!==src)img.src=src}}
-let chatLog=[];
-function diaryContext(){const lines=[];PIDS.forEach(id=>{const p=P(id),ds=[];for(let i=13;i>=0;i--){const d=S.days[dayId(id,addDays(today(),-i))];if(!d)continue;
-  const kc=(d.food||[]).reduce((a,f)=>a+(+f.kcal||0),0);ds.push(`${d.date}: ${d.wAM||d.weight?'weightAM '+(d.wAM??d.weight):''}${d.wPM?' PM '+d.wPM:''}; sugar ${(d.sugar||[]).map(s=>s.slot+' '+s.v).join(', ')||'-'}; food ${(d.food||[]).map(f=>f.meal+': '+f.name+' '+Math.round(f.kcal)+'kcal/'+(f.carbs??'?')+'g').join(' | ')||'-'} (total ${Math.round(kc)} kcal); walk ${d.walk?.min||0} min; water ${d.water||0}; meds taken ${Object.keys(d.meds||{}).length}/${medSlots(p).length}`)}
-  if(ds.length)lines.push(`## ${p.name} (${id===st.pid?'the person asking':'their partner'}) — calorie goal ${p.kcal}, goal weight ${p.goalKg||'not set'}, sugar tracking ${p.sugarOn?'on, targets fasting '+p.fLo+'-'+p.fHi+' mg/dL, after meals under '+p.pHi:'off'}\n`+ds.join('\n'))});
- return lines.join('\n\n')||'No entries yet.'}
-function chatSheet(){if(!chatLog.length)chatLog.push({r:'ai',t:greet()});
- const img=st.pid==='ansar'?`<img src="${AV[moodNow()]}" id="chatava" alt="" style="width:120px;display:block;margin:-6px auto 0;filter:drop-shadow(0 10px 14px #0003)">`:'';
- openSheet(`${img}<h3 style="text-align:center;margin-bottom:4px">Your AI buddy</h3><div class="chatlog" id="chatlog">${chatLog.map(m=>`<div class="msg ${m.r}">${esc(m.t)}</div>`).join('')}</div>
- <div class="quick" style="margin:0 0 10px">${['How am I doing this week?','What should I eat for dinner?','Why was my sugar high?','Motivate me'].map(q=>`<button class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
- <div style="display:flex;gap:8px"><input id="chatin" type="text" placeholder="Ask anything about your health diary…" style="flex:1"><button class="iconb" data-act="chatmic" aria-label="Speak">${I.mic}</button><button class="iconb" style="background:var(--acc);color:#fff;border-color:var(--acc)" data-act="ask" aria-label="Send">${I.right}</button></div>
- <div class="note">Answers come from your own diary. For medical decisions, check with your doctor.</div>`);
- const cl=$('#chatlog');cl&&cl.lastElementChild?.scrollIntoView({block:'end'})}
-async function askBuddy(q){if(!q)return;if(!aiReady()){toast('Turn on Sync & photo AI in Me first');return}
- chatLog.push({r:'me',t:q});chatLog.push({r:'ai',t:'…'});chatSheet();const ca=$('#chatava');if(ca)ca.src=AV.think;
- const p=P(),hist=chatLog.slice(-9,-2).map(m=>(m.r==='me'?'User: ':'Buddy: ')+m.t).join('\n');
- try{const r=await askAI(`You are "Buddy", a warm, upbeat health coach living inside a personal diabetes and weight-loss diary app. You speak to ${p.name}, a Kerala-born man in Dubai with type 2 diabetes who is losing weight with his wife. Keep answers short (2-5 sentences or a few bullets), friendly, practical, Kerala/Gulf-food aware, and base them on the diary data below. You may add one light Manglish touch. Never change medicine doses; for medical decisions suggest the doctor. Today is ${today()} ${nowHM()}.
-Diary (last 14 days):
-${diaryContext()}
-Recent chat:
-${hist}
-User: ${q}
-Reply ONLY JSON: {"answer":"your reply","mood":"cheer|care|wave"}`);
-  chatLog[chatLog.length-1]={r:'ai',t:String(r?.answer||'Sorry, I couldn’t work that out.').slice(0,1200)};chatSheet();const c2=$('#chatava');if(c2)c2.src=AV[['cheer','care','wave'].includes(r?.mood)?r.mood:'wave']}
- catch(e){chatLog[chatLog.length-1]={r:'ai',t:aiErr(e)};chatSheet()}}
-
 /* ================= weekly story ================= */
 let stIdx=0,stTimer=null,stSlides=[];
 function weekData(){const end=today(),start=addDays(end,-6),days=[];for(let i=6;i>=0;i--)days.push(addDays(end,-i));
@@ -746,7 +711,6 @@ function storyCard(){if(st.date!==today())return '';const dow=new Date().getDay(
 function render(){
  const v=$('#view');
  v.innerHTML=st.tab==='today'?vToday():st.tab==='cal'?vCal():st.tab==='prog'?vProg():st.tab==='report'?vReport():st.tab==='garden'?vGarden():vMe();
- updAva();
  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===st.tab||(st.tab==='report'&&t.dataset.t==='prog')||(st.tab==='garden'&&t.dataset.t==='today')));
  $('#sync').textContent=syncNote;
  drawCharts();
@@ -1037,9 +1001,6 @@ const A={
  bcg:d=>{st.bcg=+d.g;paintNut()},
  bcadd:()=>{const g=num($('#bcgi')?.value)||st.bcg,x=bcP,u=x.drink?'ml':'g';if(x.kcal==null){toast('No calorie data for this product');return}
   addFoods([{name:(x.brand?x.brand+' ':'')+x.name,portion:Math.round(g)+' '+u,kcal:Math.round(x.kcal*g/100),carbs:x.carbs!=null?Math.round(x.carbs*g/100):null}]);closeSheet();toast('Added to '+st.meal)},
- chat:()=>chatSheet(),
- ask:(d)=>{const q=d.q||($('#chatin')?.value||'').trim();if(!q){toast('Type a question');return}askBuddy(q)},
- chatmic:()=>{if(!SR){toast('Voice not available here');return}const r=new SR();r.lang=LS.get('hd_vlang','en-IN');r.onresult=e=>{const t=e.results[0][0].transcript;const i=$('#chatin');if(i)i.value=t;askBuddy(t)};r.onerror=()=>toast('Didn\u2019t catch that');try{r.start();toast('Listening…')}catch(e){}},
  story:()=>{LS.set('hd_story_seen',addDays(today(),-new Date().getDay()));openStory();render()},
  stclose:()=>closeStory(),
  stnext:()=>{if(stIdx<stSlides.length-1){stIdx++;showSlide()}else closeStory()},
@@ -1058,7 +1019,7 @@ function addFoods(list){const d=getDay(),t=nowHM(),m=st.meal||autoMeal(P());list
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
 document.addEventListener('input',e=>{if(e.target.id==='fq')$('#flist').innerHTML=foodList(e.target.value);if(e.target.id==='bcgi'){const v=num(e.target.value);if(v&&v>0){st.bcg=v;const x=bcP,k=$('#sheet .kpis');if(k&&x){const b=k.querySelectorAll('b');b[0].textContent=x.kcal!=null?Math.round(x.kcal*v/100):'—';b[1].textContent=x.carbs!=null?Math.round(x.carbs*v/100)+' g':'—';b[2].textContent=x.sugar!=null?Math.round(x.sugar*v/100)+' g':'—'}}}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if($('#story').classList.contains('on'))closeStory()}if(e.key==='Enter'&&e.target.id==='chatin'){e.preventDefault();askBuddy(e.target.value.trim())}if($('#story').classList.contains('on')){if(e.key==='ArrowRight')A.stnext();if(e.key==='ArrowLeft')A.stprev()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if($('#story').classList.contains('on'))closeStory()}if($('#story').classList.contains('on')){if(e.key==='ArrowRight')A.stnext();if(e.key==='ArrowLeft')A.stprev()}});
 $('#cam').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)runSnap(f)});
 $('#bcimg').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;openSheet('<h3>Reading barcode…</h3><div class="think"><span class="spin"></span>One moment</div>');
  try{if(hasBD){const det=new BarcodeDetector();const r=await det.detect(await createImageBitmap(f));if(r[0]?.rawValue){lookupBarcode(r[0].rawValue);return}}

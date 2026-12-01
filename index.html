@@ -229,6 +229,7 @@ textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="bcimg" accept="image/*" capture="environment" hidden>
 <input type="file" id="lblimg" accept="image/*" capture="environment" hidden>
+<input type="file" id="labimg" accept="image/*" capture="environment" hidden>
 <input type="file" id="mphoto" accept="image/*" capture="environment" hidden>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script>
@@ -275,6 +276,7 @@ leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 photos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
 award:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',
 flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg>',
+tube:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2.5 21.5 9.5M16 4 6 14a3.5 3.5 0 0 0 5 5L21 9"/><path d="M8 12h6"/></svg>',
 cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
 doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>',
 bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'
@@ -579,7 +581,7 @@ function spikeFoods(pid){const p=P(pid),hi={},tot={};
 
 function vProg(){
  const p=P(),n=st.range;let h=header('Progress',n+'-day view');
- h+=`<div class="nav2">${[7,30,90].map(r=>`<button class="chip${r===n?' on':''}" data-act="range" data-r="${r}">${r} days</button>`).join('')}</div><div class="nav2" style="margin-top:-4px"><button class="add" data-act="story">Weekly story</button><button class="add" data-act="tab" data-t="card">${I.award}Report card</button><button class="add" data-act="tab" data-t="photos">${I.photos}Food photos</button><button class="add" data-act="tab" data-t="tests">${I.flask}Food test</button><button class="add" data-act="tab" data-t="report">${I.doc}Doctor report</button></div>`;
+ h+=`<div class="nav2">${[7,30,90].map(r=>`<button class="chip${r===n?' on':''}" data-act="range" data-r="${r}">${r} days</button>`).join('')}</div><div class="nav2" style="margin-top:-4px"><button class="add" data-act="story">Weekly story</button><button class="add" data-act="tab" data-t="card">${I.award}Report card</button><button class="add" data-act="tab" data-t="photos">${I.photos}Food photos</button><button class="add" data-act="tab" data-t="tests">${I.flask}Food test</button><button class="add" data-act="tab" data-t="labs">${I.tube}Blood results</button><button class="add" data-act="tab" data-t="report">${I.doc}Doctor report</button></div>`;
  const ws=series(st.pid,n,d=>d.weight||null).filter(x=>x.v),cur=lastWeight(st.pid,today());
  let pred='';const reg=series(st.pid,28,d=>d.weight||null).filter(x=>x.v);
  if(reg.length>=5&&p.goalKg&&cur&&cur.weight>p.goalKg){const mx=avg(reg.map(x=>x.i)),my=avg(reg.map(x=>x.v));
@@ -626,6 +628,7 @@ function vReport(){
  <div class="kpis" style="margin-top:12px">${p.sugarOn?`<div><b>${s.f?toU(s.f,p):'—'}</b><span>avg fasting (${esc(p.unit)})</span></div><div><b>${s.po?toU(s.po,p):'—'}</b><span>avg after meals</span></div><div><b>${s.a1c?s.a1c+'%':'—'}</b><span>est. HbA1c</span></div>`:''}<div><b>${ws.length?ws[ws.length-1].toFixed(1)+' kg':'—'}</b><span>latest weight</span></div><div><b>${ws.length>1?((ws[ws.length-1]-ws[0])>0?'+':'')+(ws[ws.length-1]-ws[0]).toFixed(1)+' kg':'—'}</b><span>weight change</span></div><div><b>${s.inr!=null&&p.sugarOn?s.inr+'%':'—'}</b><span>readings in range</span></div></div>
  ${p.sugarOn?`<h2>Sugar trend</h2><div class="fig"><svg data-ch="rs"></svg></div><div class="note">Targets: fasting ${toU(p.fLo,p)}–${toU(p.fHi,p)}, after meals under ${toU(p.pHi,p)} ${esc(p.unit)}.</div>`:''}
  <h2>Medicines</h2>${p.meds.length?`<table><tr><th>Medicine</th><th>Dose</th><th>Times</th><th class="num">Taken</th></tr>${p.meds.map(m=>{let due=0,tk=0;days.forEach(x=>(m.times||[]).forEach(t=>{due++;if(x.d.meds?.[m.id+'@'+t])tk++}));return `<tr><td>${esc(m.name)}</td><td>${esc(m.dose||'')}</td><td>${esc((m.times||[]).join(', '))}</td><td class="num">${due?Math.round(100*tk/due)+'%':'—'}</td></tr>`}).join('')}</table>`:'<div class="empty">None recorded.</div>'}
+ ${(()=>{const L=labs();if(!L.length)return '';const ks=[...new Set(L.map(x=>x.k))];return `<h2>Blood results</h2><table><tr><th>Test</th><th class="num">Latest</th><th>Date</th><th class="num">Previous</th></tr>${ks.map(k=>{const rs=L.filter(x=>x.k===k),c=rs[rs.length-1],pv=rs[rs.length-2],Lb=LAB(k);return `<tr><td>${esc(Lb?Lb[1]:k)}</td><td class="num">${esc(fmtLab(k,c.v))} ${esc(Lb?Lb[2]:'')}</td><td>${short(c.date)}</td><td class="num">${pv?esc(fmtLab(k,pv.v)):'—'}</td></tr>`}).join('')}</table>`})()}
  <h2>Daily log</h2><table><tr><th>Date</th>${p.sugarOn?'<th>Sugar readings</th>':''}<th class="num">Weight (AM / PM)</th><th class="num">kcal</th><th class="num">Walk</th></tr>${days.map(x=>{const d=x.d;return `<tr><td style="white-space:nowrap">${short(d.date)}</td>${p.sugarOn?`<td>${(d.sugar||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(r=>esc(r.slot)+' '+toU(r.v,p)).join(', ')||'—'}</td>`:''}<td class="num">${d.weight?(wPM(d)!=null&&wAM(d)!=null?wAM(d).toFixed(1)+' / '+wPM(d).toFixed(1):d.weight.toFixed(1)):'—'}</td><td class="num">${d.food?.length?Math.round(d.food.reduce((a,f)=>a+(+f.kcal||0),0)):'—'}</td><td class="num">${d.walk?.min?fmtMin(d.walk.min):'—'}</td></tr>`}).join('')}</table>
  <div class="note">Self-recorded with Health Diary. Calorie values are estimates.</div></div>`;
  return h;
@@ -657,7 +660,7 @@ function vMe(){
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
  h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
- <div class="note" style="padding:0 4px">App version 20 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ <div class="note" style="padding:0 4px">App version 21 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
 
@@ -796,6 +799,60 @@ function testSlot(kind,meal){const S2=slotsFor(P());const c=kind==='before'?'Bef
 function checkTests(){if(!('Notification' in window)||Notification.permission!=='granted')return;const sent=LS.get('hd_tsent',{});
  PIDS.forEach(pid=>{const t=activeTest(pid);if(!t)return;const ms=minsSince(t);[[60,'r1'],[120,'r2']].forEach(([m,k])=>{const key=t.id+k;if(t[k]==null&&ms>=m&&ms<m+30&&!sent[key]){sent[key]=1;notify('Food test: '+t.food,(m===60?'1-hour':'2-hour')+' sugar check is due now.',key)}})});LS.set('hd_tsent',sent)}
 
+/* ================= blood results ================= */
+// [key, label, canonical unit, alt units {unit:factor to canonical}, ranges [[max,colour,label]...] ascending, good-direction note]
+const LABS=[
+ ['hba1c','HbA1c','%',{'mmol/mol':v=>v/10.929+2.15},v=>v<5.7?['ok','Normal']:v<=7?['ok','At target (under 7%)']:v<=8?['warn','Above target']:['bad','High']],
+ ['fbs','Fasting glucose','mg/dL',{'mmol/L':v=>v*18},v=>v<70?['bad','Low']:v<=130?['ok','In range']:v<=180?['warn','High']:['bad','Very high']],
+ ['chol','Total cholesterol','mg/dL',{'mmol/L':v=>v*38.67},v=>v<200?['ok','Desirable']:v<240?['warn','Borderline high']:['bad','High']],
+ ['ldl','LDL (bad) cholesterol','mg/dL',{'mmol/L':v=>v*38.67},v=>v<100?['ok','Good']:v<160?['warn','Borderline']:['bad','High']],
+ ['hdl','HDL (good) cholesterol','mg/dL',{'mmol/L':v=>v*38.67},v=>v>=40?['ok','Good']:['warn','Low']],
+ ['tg','Triglycerides','mg/dL',{'mmol/L':v=>v*88.57},v=>v<150?['ok','Normal']:v<200?['warn','Borderline high']:['bad','High']],
+ ['creat','Creatinine','mg/dL',{'µmol/L':v=>v/88.4,'umol/L':v=>v/88.4},v=>v>=0.6&&v<=1.3?['ok','Normal']:['warn','Outside typical range']],
+ ['alt','ALT (SGPT)','U/L',{},v=>v<=40?['ok','Normal']:v<=80?['warn','Raised']:['bad','High']],
+ ['ast','AST (SGOT)','U/L',{},v=>v<=40?['ok','Normal']:v<=80?['warn','Raised']:['bad','High']],
+ ['vitd','Vitamin D','ng/mL',{'nmol/L':v=>v/2.496},v=>v<20?['bad','Low']:v<30?['warn','Insufficient']:v<=100?['ok','Good']:['warn','High']],
+ ['tsh','TSH (thyroid)','mIU/L',{},v=>v>=0.4&&v<=4.0?['ok','Normal']:['warn','Outside typical range']],
+ ['hb','Haemoglobin','g/dL',{'g/L':v=>v/10},v=>v>=13&&v<=17.5?['ok','Normal']:['warn','Outside typical range']],
+ ['uric','Uric acid','mg/dL',{'µmol/L':v=>v/59.48,'umol/L':v=>v/59.48},v=>v<=7?['ok','Normal']:['warn','High']],
+ ['acr','Urine albumin (ACR)','mg/g',{'mg/mmol':v=>v*8.84},v=>v<30?['ok','Normal']:v<=300?['warn','Raised']:['bad','High']]];
+const LAB=k=>LABS.find(x=>x[0]===k);
+const labs=(pid=st.pid)=>(P(pid).labs||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
+function saveLabs(list,pid=st.pid){const p=clone(P(pid));p.labs=list;saveProfile(pid,p)}
+function labCanon(k,v,u){const L=LAB(k);if(!L||u===L[2]||!u)return v;const f=L[3][u];return f?f(v):v}
+function labStat(k,v){const L=LAB(k);if(!L)return null;const [c,l]=L[4](v);return {c:'var(--'+c+')',l}}
+function fmtLab(k,v){const L=LAB(k);return (k==='hba1c'||k==='creat'||k==='tsh'||k==='hb'||k==='uric')?(+v).toFixed(1):Math.round(v)}
+function spark(vals,col,w=110,hh=34){if(vals.length<2)return '';const lo=Math.min(...vals),hi=Math.max(...vals),r=hi-lo||1,X=i=>4+i/(vals.length-1)*(w-8),Y=v=>4+(1-(v-lo)/r)*(hh-8);
+ return `<svg viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" aria-hidden="true"><path d="${vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(vals.length-1)}" cy="${Y(vals[vals.length-1])}" r="3.5" fill="${col}"/></svg>`}
+function vLabs(){const p=P(),all=labs();let h=`<div class="nav2" style="margin-top:4px"><button class="iconb" data-act="tab" data-t="prog" aria-label="Back">${I.left}</button></div>`+header('Blood results','Lab tests');
+ h+=`<div class="qa" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="${aiReady()?'hot':''}" data-act="labsnap">${I.cam}Snap lab report</button><button data-act="labadd">${I.plus}Add result</button></div>`;
+ const a1=all.filter(x=>x.k==='hba1c');const last=a1[a1.length-1];
+ if(last){const due=addDays(last.date,91),od=due<=today();h+=`<div class="insight" style="margin:0 0 12px">${od?'⏰ Your next HbA1c test is due now':'Next HbA1c test due around <b>'+short(due)+' '+parse(due).getFullYear()+'</b>'} (every 3 months).${p.sugarOn&&sugarStats(st.pid,90).a1c?` The app's estimate from your readings is <b>${sugarStats(st.pid,90).a1c}%</b>.`:''}</div>`}
+ if(!all.length)return h+`<div class="card"><div class="empty">No blood results yet. Snap your lab report and the app reads the values for you, or add them one by one.</div></div><div class="note">Ranges shown are typical adult ranges. Your lab's ranges and your doctor's targets may differ.</div>`;
+ const keys=[...new Set(all.map(x=>x.k))].sort((a,b)=>LABS.findIndex(x=>x[0]===a)-LABS.findIndex(x=>x[0]===b));
+ keys.forEach(k=>{const L=LAB(k),rs=all.filter(x=>x.k===k),cur=rs[rs.length-1],prev=rs[rs.length-2],stt=labStat(k,cur.v),name=L?L[1]:(cur.name||k),unit=L?L[2]:(cur.u||'');
+  const diff=prev?cur.v-prev.v:null;
+  h+=`<button class="card tap" data-act="labview" data-k="${esc(k)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="lbl">${I.tube}${esc(name)}</div><div class="big" style="font-size:30px;color:${stt?stt.c:'var(--ink)'}">${esc(fmtLab(k,cur.v))}<small>${esc(unit)}</small></div>
+  <div class="sub">${stt?`<b style="color:${stt.c}">${esc(stt.l)}</b> · `:''}${fmtD(cur.date)}${diff!=null?` · <span style="font-weight:700">${diff>0?'+':''}${fmtLab(k,diff)} since ${short(prev.date)}</span>`:''}</div></div>${spark(rs.map(x=>x.v),stt?stt.c:'var(--p)')}</div></button>`});
+ h+=`<div class="note">Ranges shown are typical adult ranges. Your lab's ranges and your doctor's targets may differ.</div>`;return h}
+function labForm(pre){st.labk=pre?.k||'hba1c';const L=LAB(st.labk);
+ openSheet(`<h3>Add a blood result</h3><div class="field"><label>Test</label><div class="cats" style="flex-wrap:wrap">${LABS.map(x=>`<button class="chip${x[0]===st.labk?' on':''}" data-act="labk" data-k="${x[0]}">${esc(x[1])}</button>`).join('')}</div></div>
+ <div class="grid2" style="margin:0"><div class="field"><label for="lv">Value</label><input id="lv" type="number" inputmode="decimal" value="${pre?.v??''}" placeholder="e.g. 6.8"></div><div class="field"><label for="lu">Unit</label><select id="lu" style="height:48px;border-radius:14px;border:1px solid var(--line);background:var(--soft);padding:0 12px;font-size:16px">${[L[2],...Object.keys(L[3])].map(u=>`<option${u===(pre?.u||L[2])?' selected':''}>${esc(u)}</option>`).join('')}</select></div></div>
+ <div class="field"><label for="ld">Test date</label><input id="ld" type="date" value="${pre?.date||today()}" max="${today()}" style="width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-size:16px"></div>
+ <button class="primary acc" data-act="labsave">Save result</button>`)}
+function labDetail(k){const L=LAB(k),rs=labs().filter(x=>x.k===k).reverse(),unit=L?L[2]:'';
+ openSheet(`<h3>${esc(L?L[1]:k)}</h3>${rs.length>1?`<div style="margin:-4px 0 10px">${spark(rs.slice().reverse().map(x=>x.v),'var(--p)',300,80)}</div>`:''}<div class="card" style="padding:4px 14px">${rs.map(x=>{const s=labStat(k,x.v);return `<div class="row"><span class="dot" style="background:${s?s.c:'var(--mute)'}"></span><div class="t"><b>${esc(fmtLab(k,x.v))} ${esc(unit)}</b><span>${fmtD(x.date)}${s?' · '+esc(s.l):''}${x.u&&x.u!==unit?' · entered as '+esc(x.raw)+' '+esc(x.u):''}</span></div><button class="del" data-act="labdel" data-id="${esc(x.id)}" aria-label="Delete">${I.trash}</button></div>`}).join('')}</div>
+ <button class="ghost" data-act="labadd" data-k="${esc(k)}">Add another ${esc(L?L[1]:'')} result</button>`)}
+async function readLabReport(file){openSheet(`<h3>Reading your report…</h3><div class="think"><span class="spin"></span>This takes a few seconds</div>`);
+ try{const r=await askAI(`This is a photo of a blood test / lab report (it may be in English and Arabic, from a UAE or Indian lab). Extract every result that matches these tests: ${LABS.map(x=>x[0]+'='+x[1]).join(', ')}.
+Reply with ONLY JSON: {"date":"YYYY-MM-DD or null (the sample/collection date)","results":[{"key":"hba1c","value":7.1,"unit":"%"}]}. Use the key codes above, the numeric value exactly as printed and the unit as printed. Skip tests not in the list.`,file);
+  const res=(r?.results||[]).filter(x=>LAB(x.key)&&num(x.value)!=null);st.labRead={date:/^\d{4}-\d\d-\d\d$/.test(r?.date||'')?r.date:today(),res:res.map(x=>({k:x.key,raw:num(x.value),u:String(x.unit||LAB(x.key)[2]).trim(),on:true}))};paintLabRead()}
+ catch(e){openSheet(`<h3>Couldn’t read the report</h3><p class="sub">${esc(aiErr(e))}</p><button class="primary" data-act="labadd">Add results by hand</button>`)}}
+function paintLabRead(){const R=st.labRead;if(!R.res.length){openSheet(`<h3>No matching results found</h3><p class="sub">Try a clearer, straight photo of the results page, or add them by hand.</p><button class="primary" data-act="labsnap">Try again</button><button class="ghost" data-act="labadd">Add by hand</button>`);return}
+ openSheet(`<h3>Found ${R.res.length} result${R.res.length>1?'s':''}</h3><div class="field"><label for="lrd">Test date</label><input id="lrd" type="date" value="${R.date}" max="${today()}" style="width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-size:16px"></div>
+ <div class="card" style="padding:4px 14px">${R.res.map((x,i)=>{const L=LAB(x.k),cv=labCanon(x.k,x.raw,x.u),s=labStat(x.k,cv);return `<div class="row"><button class="chk${x.on?' on':''}" data-act="lrtgl" data-i="${i}" aria-label="Include">${x.on?I.check:''}</button><div class="t"><b>${esc(L[1])}</b><span>${esc(String(x.raw))} ${esc(x.u)}${s?' · <b style="color:'+s.c+'">'+esc(s.l)+'</b>':''}</span></div></div>`}).join('')}</div>
+ <div class="note" style="margin:-4px 0 10px">Check each value against your report before saving.</div><button class="primary acc" data-act="lrsave">Save results</button>`)}
+
 /* ================= weekly story ================= */
 let stIdx=0,stTimer=null,stSlides=[];
 function weekData(){const end=today(),start=addDays(end,-6),days=[];for(let i=6;i>=0;i--)days.push(addDays(end,-i));
@@ -846,9 +903,9 @@ function storyCard(){if(st.date!==today())return '';const dow=new Date().getDay(
 
 function render(){
  const v=$('#view');
- v.innerHTML=st.tab==='today'?vToday():st.tab==='cal'?vCal():st.tab==='prog'?vProg():st.tab==='report'?vReport():st.tab==='garden'?vGarden():st.tab==='photos'?vPhotos():st.tab==='card'?vCard():st.tab==='tests'?vTests():vMe();
+ v.innerHTML=st.tab==='today'?vToday():st.tab==='cal'?vCal():st.tab==='prog'?vProg():st.tab==='report'?vReport():st.tab==='garden'?vGarden():st.tab==='photos'?vPhotos():st.tab==='card'?vCard():st.tab==='tests'?vTests():st.tab==='labs'?vLabs():vMe();
  fillPhotos();
- document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===st.tab||(st.tab==='report'&&t.dataset.t==='prog')||(st.tab==='garden'&&t.dataset.t==='today')||(['photos','card','tests'].includes(st.tab)&&t.dataset.t==='prog')));
+ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===st.tab||(st.tab==='report'&&t.dataset.t==='prog')||(st.tab==='garden'&&t.dataset.t==='today')||(['photos','card','tests','labs'].includes(st.tab)&&t.dataset.t==='prog')));
  $('#sync').textContent=syncNote;
  drawCharts();
 }
@@ -1188,6 +1245,16 @@ const A={
   const day=getDay(st.pid,t.date);day.sugar.push({id:uid(),v:mg,slot:testSlot('after',t.meal||'Lunch'),t:nowHM(),test:t.id});saveDay(day);saveTests(list);closeSheet();
   if(t.status==='done'){const vd=testVerdict(t);toast(t.food+': '+vd.l+' (+'+toU(Math.max(0,vd.peak),p)+')')}else toast('Saved. 2-hour check at '+dueAt(t,120))},
  testcancel:()=>{const list=tests().filter(x=>x.status!=='active');saveTests(list);toast('Test cancelled')},
+ labadd:d=>labForm(d&&d.k?{k:d.k}:null),
+ labk:(d,b)=>{const v=$('#lv')?.value,dt=$('#ld')?.value;labForm({k:d.k,v:v||'',date:dt})},
+ labsave:()=>{const k=st.labk,raw=num($('#lv').value),u=$('#lu').value,date=$('#ld').value||today();if(raw==null){toast('Enter the value');return}
+  const v=labCanon(k,raw,u);saveLabs([...(P().labs||[]),{id:'l'+uid(),k,v:Math.round(v*100)/100,raw,u,date}]);closeSheet();const s=labStat(k,v);toast(LAB(k)[1]+' saved'+(s?': '+s.l:''))},
+ labview:d=>labDetail(d.k),
+ labdel:d=>{saveLabs((P().labs||[]).filter(x=>x.id!==d.id));closeSheet();toast('Result deleted')},
+ labsnap:()=>{if(!aiReady()){toast('Sign in and turn on photo AI in Me first');return}$('#labimg').value='';$('#labimg').click()},
+ lrtgl:d=>{const x=st.labRead.res[+d.i];x.on=!x.on;st.labRead.date=$('#lrd')?.value||st.labRead.date;paintLabRead()},
+ lrsave:()=>{const R=st.labRead,date=$('#lrd')?.value||R.date,add=R.res.filter(x=>x.on).map(x=>{const v=labCanon(x.k,x.raw,x.u);return {id:'l'+uid(),k:x.k,v:Math.round(v*100)/100,raw:x.raw,u:x.u,date}});
+  if(!add.length){toast('Nothing selected');return}saveLabs([...(P().labs||[]),...add]);closeSheet();st.tab='labs';render();toast(add.length+' result'+(add.length>1?'s':'')+' saved')},
  signin:signIn,
  signout:()=>{FB&&FB.authLib.signOut(FB.auth)},
  print:()=>window.print(),
@@ -1203,6 +1270,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('input',e=>{if(e.target.id==='fq'){st.fq=e.target.value;paintFoodBody()}if(e.target.id==='tq'){$('#tlist').innerHTML=testFoodCards(e.target.value)}if(e.target.id==='tfn'&&e.target.value){st.tfood=null;document.querySelectorAll('#tlist .fc.on').forEach(x=>x.classList.remove('on'))}if(e.target.id==='bcgi'){const v=num(e.target.value);if(v&&v>0){st.bcg=v;const x=bcP,k=$('#sheet .kpis');if(k&&x){const b=k.querySelectorAll('b');b[0].textContent=x.kcal!=null?Math.round(x.kcal*v/100):'—';b[1].textContent=x.carbs!=null?Math.round(x.carbs*v/100)+' g':'—';b[2].textContent=x.sugar!=null?Math.round(x.sugar*v/100)+' g':'—'}}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if($('#story').classList.contains('on'))closeStory()}if($('#story').classList.contains('on')){if(e.key==='ArrowRight')A.stnext();if(e.key==='ArrowLeft')A.stprev()}});
 $('#cam').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)runSnap(f)});
+$('#labimg').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)readLabReport(f)});
 $('#mphoto').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const id=await savePhoto(f,st.meal||autoMeal(P()));if(id)toast('Photo added to '+(st.meal||autoMeal(P())))});
 $('#bcimg').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;openSheet('<h3>Reading barcode…</h3><div class="think"><span class="spin"></span>One moment</div>');
  try{if(hasBD){const det=new BarcodeDetector();const r=await det.detect(await createImageBitmap(f));if(r[0]?.rawValue){lookupBarcode(r[0].rawValue);return}}

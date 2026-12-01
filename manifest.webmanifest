@@ -53,31 +53,20 @@
       ]
     },
     {
+      "name": "Scan a barcode",
+      "short_name": "Scan",
+      "url": "./?a=scan",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Add sugar reading",
       "short_name": "Sugar",
       "url": "./?a=sugar",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Add weight",
-      "short_name": "Weight",
-      "url": "./?a=weight",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Add food",
-      "short_name": "Food",
-      "url": "./?a=food",
       "icons": [
         {
           "src": "icon-192.png",

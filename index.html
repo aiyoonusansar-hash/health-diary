@@ -173,6 +173,8 @@ textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="bcimg" accept="image/*" capture="environment" hidden>
+<input type="file" id="lblimg" accept="image/*" capture="environment" hidden>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script>
 window.addEventListener('error',function(e){var v=document.getElementById('view');if(v&&!v.innerHTML.trim())v.innerHTML='<div style="padding:20px;font:14px system-ui;background:#fff0eb;color:#111;border-radius:14px"><b>Health Diary could not start.</b><br>Please send this to Claude:<br><code style="word-break:break-all">'+String(e.message).replace(/</g,'&lt;')+' (line '+e.lineno+')</code></div>'});
@@ -213,6 +215,8 @@ walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13h18a9 9 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg>',
 water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l-1.5 17a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg>',
 mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+barcode:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
+leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21c0-9 5-15 15-16-1 10-7 15-15 16z"/><path d="M5 21 13 13"/></svg>',
 cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
 doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>',
 bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'
@@ -381,7 +385,7 @@ function gcalLink(p,m,t){
 /* ================= ui helpers ================= */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
 function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheet').classList.add('on');$('#back').classList.add('on');$('#sheet').scrollTop=0}
-function closeSheet(){try{rec&&rec.abort()}catch(e){}rec=null;$('#sheet').classList.remove('on');$('#back').classList.remove('on');aiCancelled=true}
+function closeSheet(){stopScan();try{rec&&rec.abort()}catch(e){}rec=null;$('#sheet').classList.remove('on');$('#back').classList.remove('on');aiCancelled=true}
 const chips=(name,opts,on)=>'<div class="quick" style="margin-top:0">'+opts.map(o=>`<button class="chip${o===on?' on':''}" data-act="pick" data-g="${name}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+'</div>';
 function header(title,sub){
  return `<div class="top"><h1><small>${esc(sub)}</small>${esc(title)}</h1><div class="who">${PIDS.map(id=>{const q=P(id);
@@ -399,6 +403,7 @@ function vToday(){
  h+=`<div class="nav2"><button class="iconb" data-act="shift" data-n="-1" aria-label="Previous day">${I.left}</button><button class="iconb" data-act="shift" data-n="1" aria-label="Next day">${I.right}</button>${isT?'':'<button class="pill" data-act="gotoday">Back to today</button>'}<button class="add" data-act="voice" style="margin-left:auto;height:44px;padding:0 16px">${I.mic}Speak</button></div>`;
  h+=`<div class="card hero"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${left<0?'var(--bad)':'var(--acc)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><div class="c"><div><b>${Math.abs(left).toLocaleString()}</b><span>${left<0?'kcal over':'kcal left'}</span></div></div></div>
  <div class="stats"><div class="stat"><span>Eaten</span><b>${Math.round(eaten).toLocaleString()} kcal</b></div><div class="stat"><span>Walking</span><b>+${Math.round(burned)} kcal</b></div><div class="stat"><span>Carbs</span><b>${Math.round(carbs)} g</b></div><div class="stat"><span>Daily goal</span><b>${p.kcal.toLocaleString()} kcal</b></div></div></div>`;
+ h+=gardenCard();
  h+='<div class="grid2">';
  if(p.sugarOn){
   if(ls){const [lab,col]=status(ls.v,ls.slot,p);
@@ -587,14 +592,48 @@ function vMe(){
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
  h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
- <div class="note" style="padding:0 4px">App version 12 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ <div class="note" style="padding:0 4px">App version 13 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
 
+/* ================= garden ================= */
+function dayScore(pid,ds){const p=P(pid),d=S.days[dayId(pid,ds)]||{};const food=d.food||[],eaten=food.reduce((a,f)=>a+(+f.kcal||0),0),walk=d.walk?.min||0,slots=medSlots(p);
+ const items=[['Log your food',food.length>0],['Walk 30+ minutes',walk>=30],['Stay within calories',food.length>0&&eaten<=p.kcal+(d.walk?.kcal||0)],
+  slots.length?['Take all medicines',slots.every(s=>d.meds?.[s.m.id+'@'+s.t])]:['Log your weight',!!d.weight],
+  p.sugarOn?['Check your sugar',(d.sugar||[]).length>0]:['Drink '+(p.waterGoal||8)+' glasses of water',(d.water||0)>=(p.waterGoal||8)]];
+ return {s:items.filter(x=>x[1]).length,items}}
+function gardenPids(){const c=addDays(today(),-30),a=PIDS.filter(id=>daysOf(id).some(d=>d.date>=c));return a.length?a:[st.pid]}
+function stageOn(ds){const ids=gardenPids();return Math.round(avg(ids.map(id=>dayScore(id,ds).s)))}
+function gStreak(){let n=0;for(let i=0;i<400;i++){const ok=stageOn(addDays(today(),-i))>=3;if(ok)n++;else if(i>0)break}return n}
+const PETALS=['#ff5a36','#f2b134','#e85d9e','#8b6cf0','#2f9bff','#ff8a3d'];
+function plant(stage,seed,w=60){const col=PETALS[seed%PETALS.length],c2=PETALS[(seed+2)%PETALS.length];let g=`<ellipse cx="30" cy="66" rx="20" ry="5" fill="#8a5a3b" opacity=".85"/>`;
+ if(stage<=0)return `<svg viewBox="0 0 60 72" width="${w}" height="${w*1.2}" aria-hidden="true">${g}<path d="M30 64 Q29 56 33 52" stroke="#a0825f" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M32 54 q4 0 6 3" stroke="#a0825f" stroke-width="1.6" fill="none"/></svg>`;
+ const hgt=[0,14,26,34,40,44][Math.min(5,stage)],top=64-hgt,leaf=(x,y,s,f)=>`<path d="M${x} ${y} q${8*s} -6 ${12*s} 0 q${-6*s} 6 ${-12*s} 0z" fill="${f}"/>`;
+ g+=`<path d="M30 64 C29 ${64-hgt/2} 31 ${top+6} 30 ${top}" stroke="#2e9a5b" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+ g+=leaf(30,60-hgt*.25,1,'#38b26a')+leaf(30,60-hgt*.3,-1,'#2e9a5b');
+ if(stage>=2)g+=leaf(30,60-hgt*.6,1,'#2e9a5b')+leaf(30,60-hgt*.65,-1,'#38b26a');
+ if(stage===3)g+=`<ellipse cx="30" cy="${top-3}" rx="5" ry="7" fill="${col}"/><path d="M26 ${top} q4 4 8 0" fill="#2e9a5b"/>`;
+ if(stage>=4){for(let i=0;i<6;i++){const a=i*Math.PI/3;g+=`<ellipse cx="${(30+Math.cos(a)*7).toFixed(1)}" cy="${(top-4+Math.sin(a)*7).toFixed(1)}" rx="5.2" ry="3.6" transform="rotate(${i*60} ${(30+Math.cos(a)*7).toFixed(1)} ${(top-4+Math.sin(a)*7).toFixed(1)})" fill="${col}"/>`}g+=`<circle cx="30" cy="${top-4}" r="4" fill="#f9d65c"/>`}
+ if(stage>=5){g+=`<path d="M30 ${top+18} q9 -3 13 -12" stroke="#2e9a5b" stroke-width="2" fill="none"/>`;for(let i=0;i<5;i++){const a=i*2*Math.PI/5;g+=`<circle cx="${(44+Math.cos(a)*4).toFixed(1)}" cy="${(top+4+Math.sin(a)*4).toFixed(1)}" r="3" fill="${c2}"/>`}g+=`<circle cx="44" cy="${top+4}" r="2.2" fill="#f9d65c"/><path d="M12 ${top-2} l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2z" fill="#f9d65c"/>`}
+ return `<svg viewBox="0 0 60 72" width="${w}" height="${w*1.2}" aria-hidden="true">${g}</svg>`}
+function seedOf(ds){return ds.split('-').reduce((a,x)=>a+ +x,0)}
+function gardenCard(){if(st.date!==today())return '';const t=today(),sc=stageOn(t),me=dayScore(st.pid,t),next=me.items.find(x=>!x[1]),k=gStreak();
+ return `<button class="card tap" data-act="tab" data-t="garden" style="display:flex;align-items:center;gap:14px;padding:12px 16px">${plant(sc,seedOf(t),54)}<div style="flex:1"><div class="lbl">${I.leaf}Health garden</div><b style="font-size:17px">${me.s} of 5 done today${k>1?` · ${k}-day streak`:''}</b><div class="sub">${next?'Next: '+esc(next[0])+' to help it grow':'Today’s flower is in full bloom!'}</div></div></button>`}
+function vGarden(){const t=today(),ids=gardenPids(),sc=stageOn(t),k=gStreak();let h=header('Our garden','Health garden');
+ const month=[];for(let i=34;i>=0;i--)month.push(addDays(t,-i));
+ const firstD=ids.flatMap(id=>daysOf(id).map(d=>d.date)).sort()[0]||t;
+ const good=month.filter(ds=>stageOn(ds)>=3).length,best=(()=>{let b=0,c=0;month.forEach(ds=>{if(stageOn(ds)>=3){c++;b=Math.max(b,c)}else c=0});return b})();
+ h+=`<div class="card" style="text-align:center;background:linear-gradient(light-dark(#eaf6ee,#13211a),var(--card))">${plant(sc,seedOf(t),130)}<div style="font-size:20px;font-weight:800;margin-top:4px">${['Bare soil','A tiny sprout','Growing leaves','A flower bud','In bloom','Full bloom!'][sc]}</div><div class="sub">${ids.length>1?'Grown by both of you together':'Your plant for today'}</div>
+ <div class="kpis" style="margin-top:12px"><div><b>${k}</b><span>day streak</span></div><div><b>${good}</b><span>good days (35)</span></div><div><b>${best}</b><span>best streak</span></div></div></div>`;
+ ids.forEach(id=>{const q=P(id),r=dayScore(id,t);h+=`<div class="card"><div class="lbl" style="color:${q.color}"><span class="dot" style="background:${q.color}"></span>${esc(q.name)} today · ${r.s}/5</div>${r.items.map(x=>`<div class="row" style="padding:8px 0"><span class="chk${x[1]?' on':''}" style="width:26px;height:26px">${x[1]?I.check:''}</span><div class="t"><b style="font-weight:${x[1]?600:700};${x[1]?'color:var(--mute)':''}">${esc(x[0])}</b></div></div>`).join('')}</div>`});
+ h+=`<div class="sec"><h2>Last 5 weeks</h2></div><div class="card"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center">${month.map(ds=>{const s=stageOn(ds);if(ds<firstD)return `<div style="display:grid;justify-items:center;align-content:end;height:54px"><span style="font-size:11px;color:var(--line);font-weight:700">${parse(ds).getDate()}</span></div>`;return `<button data-act="pickday" data-d="${ds}" style="display:grid;justify-items:center;padding:2px 0;border-radius:10px;${ds===t?'background:var(--accs)':''}" aria-label="${fmtD(ds)}: ${s} of 5">${plant(s,seedOf(ds),34)}<span style="font-size:11px;color:var(--mute);font-weight:700">${parse(ds).getDate()}</span></button>`}).join('')}</div>
+ <div class="note">Each day grows a plant: 1 point for each of the 5 habits. 3 or more points counts as a good day for your streak.${ids.length>1?' The garden uses the average of both of you.':''}</div></div>`;
+ return h}
+
 function render(){
  const v=$('#view');
- v.innerHTML=st.tab==='today'?vToday():st.tab==='cal'?vCal():st.tab==='prog'?vProg():st.tab==='report'?vReport():vMe();
- document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===st.tab||(st.tab==='report'&&t.dataset.t==='prog')));
+ v.innerHTML=st.tab==='today'?vToday():st.tab==='cal'?vCal():st.tab==='prog'?vProg():st.tab==='report'?vReport():st.tab==='garden'?vGarden():vMe();
+ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===st.tab||(st.tab==='report'&&t.dataset.t==='prog')||(st.tab==='garden'&&t.dataset.t==='today')));
  $('#sync').textContent=syncNote;
  drawCharts();
 }
@@ -652,6 +691,7 @@ function foodSheet(){const p=P();st.meal=autoMeal(p);st.added=[];
  const ai=aiReady();
  openSheet(`<h3>Add food</h3><div class="field"><label>Meal</label>${chips('meal',mealsFor(p),st.meal)}</div>
  <div id="fadded"></div>
+ <button class="ghost" data-act="scan" style="margin:0 0 12px">${I.barcode}Scan a packet barcode</button>
  ${ai?`<button class="primary acc" data-act="snap" style="margin:0 0 14px">${I.cam}Snap your plate</button>
  <div class="field"><label for="ftxt">Or type what you ate</label><textarea id="ftxt" placeholder="2 dosa with sambar and a karak chai"></textarea><button class="ghost" data-act="aitext">Work out calories</button><div id="aiout"></div></div>`:''}
  ${st.usual.length?`<div class="field"><label>Your usual (tap to add)</label><div class="quick" style="margin-top:0">${st.usual.map((u,i)=>`<button class="chip" data-act="addusual" data-i="${i}">${esc(u.name)} · ${Math.round(u.kcal)}</button>`).join('')}</div></div>`:''}
@@ -704,6 +744,43 @@ function paintFood(){
  <div class="field"><label>Meal</label>${chips('meal',mealsFor(p),st.meal)}</div>
  ${st.fnote?`<div class="note" style="margin:-4px 0 10px">${esc(st.fnote)}</div>`:''}<div class="note" style="margin:-4px 0 10px">Photo calories are estimates. Untick anything that's wrong.</div>
  <button class="primary acc" data-act="savefood">Add to ${esc(st.meal)}</button>`)}
+
+/* ================= barcode ================= */
+let scanStream=null,scanTimer=null,bcP=null;
+const hasBD='BarcodeDetector' in window;
+function stopScan(){clearInterval(scanTimer);scanTimer=null;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
+async function scanSheet(){stopScan();
+ openSheet(`<h3>Scan a barcode</h3><div style="position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:12px"><video id="bcv" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:10%;right:10%;top:36%;height:28%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px #0007"></div></div>
+ <div class="sub" id="bcmsg">Point the camera at the barcode on the packet.</div>
+ <div class="field" style="margin-top:12px"><label for="bcn">Or type the barcode number</label><input id="bcn" type="text" inputmode="numeric" placeholder="The digits under the barcode"></div>
+ <button class="ghost" data-act="bclookup">Look up this number</button><button class="ghost" data-act="bcphoto">Take a photo of the barcode</button><button class="ghost" data-act="close">Cancel</button>`);
+ if(!hasBD||!navigator.mediaDevices?.getUserMedia){$('#bcmsg').textContent='Live scanning isn’t supported here. Type the number or take a photo.';return}
+ try{const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+  scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  const v=$('#bcv');if(!v){stopScan();return}v.srcObject=scanStream;await v.play();
+  scanTimer=setInterval(async()=>{try{const r=await det.detect(v);if(r[0]?.rawValue){const c=r[0].rawValue;stopScan();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}lookupBarcode(c)}}catch(e){}},300);
+ }catch(e){stopScan();const m=$('#bcmsg');if(m)m.textContent=e?.name==='NotAllowedError'?'Camera blocked. Allow the camera for this app, or type the number.':'Could not open the camera. Type the number or take a photo.'}}
+async function lookupBarcode(code){code=String(code).replace(/\D/g,'');if(code.length<8){toast('That barcode number looks too short');return}
+ openSheet(`<h3>Looking it up…</h3><div class="think"><span class="spin"></span>Product ${esc(code)}</div>`);
+ try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,categories_tags,quantity');
+  const j=await r.json();const pr=j.product;if(j.status!==1||!pr)throw 0;const n=pr.nutriments||{};
+  const kcal=num(n['energy-kcal_100g'])??(num(n['energy_100g'])!=null?num(n['energy_100g'])/4.184:null);
+  showNut({code,name:pr.product_name_en||pr.product_name||'Packaged food',brand:(pr.brands||'').split(',')[0],kcal,carbs:num(n.carbohydrates_100g),sugar:num(n.sugars_100g),serving:num(pr.serving_quantity),servingTxt:pr.serving_size||'',drink:(pr.categories_tags||[]).some(t=>/beverage|drink|juice|soda/.test(t))})}
+ catch(e){openSheet(`<h3>Product not found</h3><p class="sub">${navigator.onLine?'This barcode ('+esc(code)+') isn’t in the free food database yet.':'You are offline. Connect to look it up.'}</p>${aiReady()?`<button class="primary acc" data-act="bclabel">${I.cam}Snap the nutrition label instead</button>`:''}<button class="ghost" data-act="food">Add it yourself</button>`)}}
+function nutRating(x){const u=x.drink?'100 ml':'100 g';
+ if(x.sugar!=null){const hi=x.drink?11.25:22.5,lo=x.drink?2.5:5;return x.sugar>hi?{l:'High sugar',c:'var(--bad)',t:`${x.sugar.toFixed(1)} g sugar per ${u}. Best avoided, or keep it to a small amount.`}:x.sugar>lo?{l:'Medium sugar',c:'var(--warn)',t:`${x.sugar.toFixed(1)} g sugar per ${u}. Watch the portion.`}:{l:'Low sugar',c:'var(--ok)',t:`Only ${x.sugar.toFixed(1)} g sugar per ${u}. Good choice.`}}
+ if(x.carbs!=null)return x.carbs>40?{l:'High carbs',c:'var(--bad)',t:`${x.carbs.toFixed(0)} g carbs per ${u}. Keep the portion small.`}:x.carbs>10?{l:'Medium carbs',c:'var(--warn)',t:`${x.carbs.toFixed(0)} g carbs per ${u}.`}:{l:'Low carbs',c:'var(--ok)',t:`${x.carbs.toFixed(0)} g carbs per ${u}. Good choice.`};
+ return {l:'No sugar data',c:'var(--mute)',t:'This product has no sugar or carb information.'}}
+function showNut(x){bcP=x;st.bcg=x.serving||100;st.meal=st.meal||autoMeal(P());paintNut()}
+function paintNut(){const x=bcP,g=st.bcg,u=x.drink?'ml':'g',r=nutRating(x),k=x.kcal!=null?x.kcal*g/100:null,c=x.carbs!=null?x.carbs*g/100:null,s=x.sugar!=null?x.sugar*g/100:null;
+ const opts=[...(x.serving?[[x.serving,'1 serving ('+x.serving+' '+u+')']]:[]),[100,'100 '+u],[x.serving?x.serving*2:200,x.serving?'2 servings':'200 '+u]];
+ openSheet(`<h3 style="margin-bottom:2px">${esc(x.name)}</h3><div class="sub" style="margin-bottom:12px">${esc(x.brand||'')}${x.code?' · '+esc(x.code):''}</div>
+ <div style="border-radius:16px;padding:12px 14px;margin:0 0 14px;background:color-mix(in srgb,${r.c} 12%,var(--card));border:1px solid color-mix(in srgb,${r.c} 40%,transparent)"><div style="display:flex;align-items:center;gap:8px;font-weight:800"><span class="dot" style="background:${r.c};width:12px;height:12px"></span>${r.l}</div><div style="margin-top:6px;font-size:14px">${esc(r.t)}</div></div>
+ <div class="kpis"><div><b>${k!=null?Math.round(k):'—'}</b><span>kcal</span></div><div><b>${c!=null?Math.round(c)+' g':'—'}</b><span>carbs</span></div><div><b>${s!=null?Math.round(s)+' g':'—'}</b><span>sugar</span></div></div>
+ <div class="note">For ${g} ${u}. Per 100 ${u}: ${x.kcal!=null?Math.round(x.kcal)+' kcal':'?'}, ${x.carbs!=null?x.carbs.toFixed(1)+' g carbs':'?'}, ${x.sugar!=null?x.sugar.toFixed(1)+' g sugar':'?'}.</div>
+ <div class="field" style="margin-top:14px"><label>How much?</label><div class="quick" style="margin-top:0">${opts.map(o=>`<button class="chip${o[0]===g?' on':''}" data-act="bcg" data-g="${o[0]}">${esc(o[1])}</button>`).join('')}</div><input id="bcgi" type="number" inputmode="numeric" value="${g}" style="margin-top:8px" aria-label="Amount in ${u}"></div>
+ <div class="field"><label>Meal</label>${chips('meal',mealsFor(P()),st.meal)}</div>
+ <button class="primary acc" data-act="bcadd"${k==null?' disabled':''}>Add to ${esc(st.meal)}</button><button class="ghost" data-act="scan">Scan another</button>`)}
 
 /* ================= voice ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,vParsed=null;
@@ -839,6 +916,13 @@ const A={
   try{const o=await vParse(t);vConfirm(o)}catch(e){if($('#vout'))$('#vout').innerHTML=`<div class="note">${esc(aiErr(e))}</div>`;try{vConfirm(localParse(t))}catch(_){}}},
  vtgl:(d,b)=>{const i=+d.i;vParsed.on[i]=!vParsed.on[i];b.classList.toggle('on',vParsed.on[i]);b.innerHTML=vParsed.on[i]?I.check:''},
  vsave:()=>vSave(),
+ scan:()=>scanSheet(),
+ bclookup:()=>{const c=$('#bcn')?.value||'';stopScan();lookupBarcode(c)},
+ bcphoto:()=>{stopScan();$('#bcimg').value='';$('#bcimg').click()},
+ bclabel:()=>{$('#lblimg').value='';$('#lblimg').click()},
+ bcg:d=>{st.bcg=+d.g;paintNut()},
+ bcadd:()=>{const g=num($('#bcgi')?.value)||st.bcg,x=bcP,u=x.drink?'ml':'g';if(x.kcal==null){toast('No calorie data for this product');return}
+  addFoods([{name:(x.brand?x.brand+' ':'')+x.name,portion:Math.round(g)+' '+u,kcal:Math.round(x.kcal*g/100),carbs:x.carbs!=null?Math.round(x.carbs*g/100):null}]);closeSheet();toast('Added to '+st.meal)},
  signin:signIn,
  signout:()=>{FB&&FB.authLib.signOut(FB.auth)},
  print:()=>window.print(),
@@ -851,9 +935,16 @@ function setWalk(min,steps){const d=getDay(),kg=lastWeight()?.weight||75;
 function addFoods(list){const d=getDay(),t=nowHM(),m=st.meal||autoMeal(P());list.forEach(f=>{d.food.push({id:uid(),meal:m,t,...f});(st.added=st.added||[]).push(f)});saveDay(d);paintAdded()}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
-document.addEventListener('input',e=>{if(e.target.id==='fq')$('#flist').innerHTML=foodList(e.target.value)});
+document.addEventListener('input',e=>{if(e.target.id==='fq')$('#flist').innerHTML=foodList(e.target.value);if(e.target.id==='bcgi'){const v=num(e.target.value);if(v&&v>0){st.bcg=v;const x=bcP,k=$('#sheet .kpis');if(k&&x){const b=k.querySelectorAll('b');b[0].textContent=x.kcal!=null?Math.round(x.kcal*v/100):'—';b[1].textContent=x.carbs!=null?Math.round(x.carbs*v/100)+' g':'—';b[2].textContent=x.sugar!=null?Math.round(x.sugar*v/100)+' g':'—'}}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('#cam').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)runSnap(f)});
+$('#bcimg').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;openSheet('<h3>Reading barcode…</h3><div class="think"><span class="spin"></span>One moment</div>');
+ try{if(hasBD){const det=new BarcodeDetector();const r=await det.detect(await createImageBitmap(f));if(r[0]?.rawValue){lookupBarcode(r[0].rawValue);return}}
+  if(aiReady()){const r=await askAI('Read the barcode number (the digits printed under the barcode) in this photo. Reply ONLY JSON: {"code":"6281007012345"} or {"code":null} if unreadable.',f);if(r?.code){lookupBarcode(r.code);return}}
+  openSheet('<h3>Couldn’t read it</h3><p class="sub">Try again closer and in good light, or type the number.</p><button class="primary" data-act="scan">Try again</button>')}catch(err){openSheet('<h3>Couldn’t read it</h3><p class="sub">'+esc(aiErr(err))+'</p><button class="primary" data-act="scan">Try again</button>')}});
+$('#lblimg').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;openSheet('<h3>Reading the label…</h3><div class="think"><span class="spin"></span>One moment</div>');
+ try{const r=await askAI('This is a photo of a food or drink nutrition label (it may be in English and/or Arabic). Reply ONLY JSON: {"name":"product name if visible, else Packaged food","per100":{"kcal":0,"carbs":0,"sugar":0},"serving":30,"drink":false}. Values are per 100 g (or per 100 ml for drinks); convert from per-serving if only that is shown. serving is the serving size in g or ml, or null.',f);
+  const q=r?.per100||{};showNut({name:String(r?.name||'Packaged food').slice(0,60),brand:'',kcal:num(q.kcal),carbs:num(q.carbs),sugar:num(q.sugar),serving:num(r?.serving),drink:!!r?.drink})}catch(err){openSheet('<h3>Couldn’t read the label</h3><p class="sub">'+esc(aiErr(err))+'</p><button class="ghost" data-act="food">Add it yourself</button>')}});
 $('#imp').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;
  try{const o=JSON.parse(await f.text());const d=o.data||o;if(!d.days)throw 0;
   for(const k in d.days){S.days[k]=d.days[k];push('days',k,d.days[k])}for(const k in (d.profiles||{})){S.profiles[k]=d.profiles[k];push('profiles',k,d.profiles[k])}

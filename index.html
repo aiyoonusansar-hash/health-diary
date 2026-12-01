@@ -224,6 +224,7 @@ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 
 /* Common Kerala / Gulf foods — per portion, approximate: [name, portion, kcal, carbs g] */
 const FOODS=[
+['Beetroot thoran','1 cup',150,16],['Beetroot thoran, small','½ cup',75,8],
 ['Overnight oats (small) with Greek yogurt, banana, blueberries & peanut butter','30 g oats, 2 tbsp yogurt, ½ banana, 3 blueberries, ½ tsp PB',250,40],
 ['Beef roast (coconut oil)','1 cup (~150 g)',420,8],['Rice (medium) + parippu curry (small)','1½ cup rice, ½ cup parippu',410,82],
 ['Egg curry','2 eggs with gravy',280,9],['Rice (white), medium portion','1½ cup cooked',310,68],['Parippu curry, small','½ cup',100,14],
@@ -593,7 +594,7 @@ function vMe(){
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
  h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
- <div class="note" style="padding:0 4px">App version 14 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ <div class="note" style="padding:0 4px">App version 15 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
 

@@ -1,5 +1,5 @@
 /* Health Diary service worker: offline app shell + cached libraries */
-const VERSION = 'hd-v15';
+const VERSION = 'hd-v16';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Firebase SDK files and fonts never change for a version: cache first
-  if (url.href.startsWith('https://www.gstatic.com/firebasejs/') || url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') {
+  if (url.host === 'd8j0ntlcm91z4.cloudfront.net' || url.href.startsWith('https://www.gstatic.com/firebasejs/') || url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put(req, copy));

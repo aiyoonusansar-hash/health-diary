@@ -138,6 +138,7 @@ textarea.code{height:150px;font-size:13px;font-family:ui-monospace,monospace}
 .kpis b{display:block;font-size:20px;font-weight:800;white-space:nowrap}
 .kpis span{font-size:12px;color:var(--mute);font-weight:600}
 .insight{background:var(--accs);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:10px}
+.mic-on{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px #ff5a3633}}@media (prefers-reduced-motion:reduce){.mic-on{animation:none}}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.2s;z-index:40;max-width:90vw;text-align:center;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .sync{font-size:12px;color:var(--mute);text-align:center;margin:-4px 0 10px;min-height:4px}
@@ -211,6 +212,7 @@ pill:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 2v5M7 12l3-4 4 1 2 4 3 1M11 15l-1-4"/></svg>',
 food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13h18a9 9 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg>',
 water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l-1.5 17a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg>',
+mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
 cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
 doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>',
 bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'
@@ -379,7 +381,7 @@ function gcalLink(p,m,t){
 /* ================= ui helpers ================= */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
 function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheet').classList.add('on');$('#back').classList.add('on');$('#sheet').scrollTop=0}
-function closeSheet(){$('#sheet').classList.remove('on');$('#back').classList.remove('on');aiCancelled=true}
+function closeSheet(){try{rec&&rec.abort()}catch(e){}rec=null;$('#sheet').classList.remove('on');$('#back').classList.remove('on');aiCancelled=true}
 const chips=(name,opts,on)=>'<div class="quick" style="margin-top:0">'+opts.map(o=>`<button class="chip${o===on?' on':''}" data-act="pick" data-g="${name}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+'</div>';
 function header(title,sub){
  return `<div class="top"><h1><small>${esc(sub)}</small>${esc(title)}</h1><div class="who">${PIDS.map(id=>{const q=P(id);
@@ -394,7 +396,7 @@ function vToday(){
  const lw=lastWeight(),pw=d.weight?prevWeight(st.pid,st.date):null;
  const sug=[...d.sugar].sort((a,b)=>a.t<b.t?1:-1),ls=sug[0];
  let h=header(isT?'Today':fmtD(st.date),isT?fmtD(st.date)+(p.ramadan?' · Ramadan':''):(st.date<today()?'Past day':'Upcoming'));
- h+=`<div class="nav2"><button class="iconb" data-act="shift" data-n="-1" aria-label="Previous day">${I.left}</button><button class="iconb" data-act="shift" data-n="1" aria-label="Next day">${I.right}</button>${isT?'':'<button class="pill" data-act="gotoday">Back to today</button>'}</div>`;
+ h+=`<div class="nav2"><button class="iconb" data-act="shift" data-n="-1" aria-label="Previous day">${I.left}</button><button class="iconb" data-act="shift" data-n="1" aria-label="Next day">${I.right}</button>${isT?'':'<button class="pill" data-act="gotoday">Back to today</button>'}<button class="add" data-act="voice" style="margin-left:auto;height:44px;padding:0 16px">${I.mic}Speak</button></div>`;
  h+=`<div class="card hero"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${left<0?'var(--bad)':'var(--acc)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><div class="c"><div><b>${Math.abs(left).toLocaleString()}</b><span>${left<0?'kcal over':'kcal left'}</span></div></div></div>
  <div class="stats"><div class="stat"><span>Eaten</span><b>${Math.round(eaten).toLocaleString()} kcal</b></div><div class="stat"><span>Walking</span><b>+${Math.round(burned)} kcal</b></div><div class="stat"><span>Carbs</span><b>${Math.round(carbs)} g</b></div><div class="stat"><span>Daily goal</span><b>${p.kcal.toLocaleString()} kcal</b></div></div></div>`;
  h+='<div class="grid2">';
@@ -585,7 +587,7 @@ function vMe(){
  <div class="field"><label for="aimodel">Gemini model</label><input id="aimodel" type="text" value="${esc(cfg.model)}"></div><button class="primary" data-act="savecfg">Save Firebase settings</button>${cfg.fb?'<button class="ghost" data-act="clearcfg">Remove Firebase settings</button>':''}</details></div>`;
  // backup
  h+=`<div class="sec"><h2>Backup</h2></div><div class="card"><div class="sub">Save a copy of everything, or restore it on a new phone.</div><button class="ghost" data-act="export">Download backup</button><button class="ghost" data-act="import">Restore from backup</button><button class="ghost" style="color:var(--bad);border-color:var(--bad)" data-act="clearask">Clear data and start fresh</button></div>
- <div class="note" style="padding:0 4px">App version 11 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
+ <div class="note" style="padding:0 4px">App version 12 · Health Diary is for personal tracking and doesn't replace your doctor's advice.</div>`;
  return h;
 }
 
@@ -703,6 +705,55 @@ function paintFood(){
  ${st.fnote?`<div class="note" style="margin:-4px 0 10px">${esc(st.fnote)}</div>`:''}<div class="note" style="margin:-4px 0 10px">Photo calories are estimates. Untick anything that's wrong.</div>
  <button class="primary acc" data-act="savefood">Add to ${esc(st.meal)}</button>`)}
 
+/* ================= voice ================= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,vParsed=null;
+function voiceSheet(){const lang=LS.get('hd_vlang','en-IN');
+ openSheet(`<h3>Speak to log</h3><p class="sub" style="margin-top:-8px">Say it naturally, for example: <i>"Morning weight 82.4, sugar fasting 118, breakfast 2 appam and egg curry, walked 2 hours, took Metformin."</i></p>
+ <div class="field"><label>Language</label>${chips('vlang',['English','Malayalam'],lang==='ml-IN'?'Malayalam':'English')}</div>
+ ${SR?`<button class="primary acc" id="vbtn" data-act="vstart" style="height:64px">${I.mic}Tap and speak</button>`:'<div class="note">Voice input is not available in this browser. Type below instead.</div>'}
+ <div class="field" style="margin-top:14px"><label for="vtxt">What I heard (you can edit)</label><textarea id="vtxt" style="height:110px" placeholder="Your words appear here…"></textarea></div>
+ <button class="primary" data-act="vparse">Fill it in</button><div id="vout"></div>`)}
+function vStart(){if(!SR)return;if(rec){rec.stop();return}
+ const b=$('#vbtn'),t=$('#vtxt');rec=new SR();rec.lang=LS.get('hd_vlang','en-IN');rec.interimResults=true;rec.continuous=true;
+ const base=t.value?t.value.trim()+' ':'';let fin='';
+ rec.onresult=e=>{let inter='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else inter+=r[0].transcript}t.value=(base+fin+inter).trim()};
+ rec.onerror=e=>{toast(e.error==='not-allowed'?'Allow the microphone for this app in Chrome settings':e.error==='no-speech'?'I didn’t hear anything. Try again.':'Voice stopped: '+e.error)};
+ rec.onend=()=>{rec=null;if(b){b.classList.remove('mic-on');b.innerHTML=I.mic+'Tap and speak'}if($('#vtxt')?.value.trim()&&!vParsed)A.vparse()};
+ try{rec.start();vParsed=null;b.classList.add('mic-on');b.innerHTML=I.mic+'Listening… tap to stop'}catch(e){rec=null}}
+function localParse(t){const o={food:[],sugar:[]};const s=t.toLowerCase();
+ let m=s.match(/(?:weight|weigh)\D{0,15}(\d{2,3}(?:[.,]\d)?)/)||s.match(/(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)/);if(m)o.weight={kg:num(m[1]),slot:/night|evening/.test(s)?'Night':'Morning'};
+ m=s.match(/(?:sugar|glucose|reading)\D{0,20}(\d{2,3}(?:[.,]\d)?)/);if(m){const sl=['fasting','after breakfast','before lunch','after lunch','before dinner','after dinner','bedtime','before suhoor','after suhoor','before iftar','after iftar'].find(w=>s.includes(w));o.sugar.push({value:num(m[1]),slot:sl?sl.replace(/^./,c=>c.toUpperCase()):null})}
+ m=s.match(/(\d+(?:[.,]\d)?)\s*(hours?|hrs?|minutes?|mins?)\s*(?:of\s*)?(?:walk|walking)/)||s.match(/walk\w*\D{0,10}(\d+(?:[.,]\d)?)\s*(hours?|hrs?|minutes?|mins?)/);
+ if(m)o.walk={minutes:Math.round(num(m[1])*(/h/.test(m[2])?60:1))};
+ m=s.match(/(\d+)\s*glass/);if(m)o.water=+m[1];return o}
+async function vParse(t){const p=P();
+ if(!aiReady())return localParse(t);
+ const meds=(p.meds||[]).map(m=>m.name).join(', ')||'none';
+ return await askAI(`You turn a spoken health-diary note into structured entries. The speaker lives in Dubai, eats Kerala and Gulf food, and may mix English and Malayalam (Manglish). Current time: ${nowHM()}. Sugar unit used by this person: ${p.unit}. Meal names allowed: ${mealsFor(p).join(', ')}. Sugar time labels allowed: ${slotsFor(p).join(', ')}. Their medicines: ${meds}.
+Note: """${t.slice(0,1500)}"""
+Reply with ONLY JSON in this shape (use null or [] for anything not mentioned; never invent things that were not said):
+{"weight":{"kg":82.4,"slot":"Morning"},"sugar":[{"value":118,"unit":"mg/dL","slot":"Fasting"}],"food":[{"name":"Appam","portion":"2 pieces","kcal":240,"carbs":48,"meal":"Breakfast"}],"walk":{"minutes":120,"steps":null},"water":null,"meds_taken":["Metformin"]}
+Rules: weight slot is Morning or Night (guess from words or time). Estimate realistic kcal and carbs (grams) for each food and portion said; if no portion was said assume one normal serving. Pick the meal from words like breakfast/lunch/dinner/snack, otherwise from the time. Pick the sugar label from words like fasting/after lunch, otherwise from the time. Convert pounds to kg.`)}
+function vConfirm(o){const p=P();vParsed={weight:null,sugar:[],food:[],walk:null,water:null,meds:[]};const rows=[];
+ if(o?.weight&&num(o.weight.kg)){const kgv=num(o.weight.kg),slot=/night|evening/i.test(o.weight.slot||'')?'Night':'Morning';if(kgv>25&&kgv<300){vParsed.weight={kg:kgv,slot};rows.push(['weight',0,`${slot} weight`,kgv.toFixed(1)+' kg'])}}
+ (o?.sugar||[]).forEach(s=>{let v=num(s.value);if(!v)return;if(/mmol/i.test(s.unit||'')||(p.unit==='mmol/L'&&v<35)||v<35)v=v*18;const slot=slotsFor(p).includes(s.slot)?s.slot:autoSlot(p);if(v>=20&&v<=600){vParsed.sugar.push({v:Math.round(v),slot});rows.push(['sugar',vParsed.sugar.length-1,'Sugar · '+slot,toU(v,p)+' '+p.unit])}});
+ (o?.food||[]).forEach(f=>{if(!f?.name)return;const meal=mealsFor(p).includes(f.meal)?f.meal:autoMeal(p);vParsed.food.push({name:String(f.name).slice(0,60),portion:String(f.portion||'').slice(0,60),kcal:Math.round(num(f.kcal)||0),carbs:num(f.carbs)==null?null:Math.round(num(f.carbs)),meal});rows.push(['food',vParsed.food.length-1,meal+': '+f.name+(f.portion?' ('+f.portion+')':''),Math.round(num(f.kcal)||0)+' kcal'])});
+ if(o?.walk&&num(o.walk.minutes)){vParsed.walk={min:num(o.walk.minutes),steps:num(o.walk.steps)};rows.push(['walk',0,'Walk',fmtMin(Math.round(num(o.walk.minutes)))])}
+ if(o?.water&&num(o.water)){vParsed.water=Math.round(num(o.water));rows.push(['water',0,'Water',vParsed.water+' glasses'])}
+ (o?.meds_taken||o?.meds||[]).forEach(n=>{const m=(p.meds||[]).find(x=>x.name.toLowerCase().includes(String(n).toLowerCase())||String(n).toLowerCase().includes(x.name.toLowerCase()));if(m){vParsed.meds.push(m.id);rows.push(['med',vParsed.meds.length-1,'Medicine taken',m.name])}});
+ vParsed.on=rows.map(()=>true);vParsed.rows=rows;
+ const fc=vParsed.food.length?plateBox(vParsed.food.map(f=>({name:f.name,carbs:f.carbs||0}))):'';
+ $('#vout').innerHTML=rows.length?`<div class="card" style="padding:4px 14px;margin-top:14px">${rows.map((r,i)=>`<div class="row"><button class="chk on" data-act="vtgl" data-i="${i}" aria-label="Include">${I.check}</button><div class="t"><b>${esc(r[2])}</b></div><div class="n">${esc(r[3])}</div></div>`).join('')}</div>${fc}<button class="primary acc" data-act="vsave">Save all</button>`:'<div class="note" style="margin-top:10px">I couldn’t find anything to log. Try saying a number with "weight", "sugar", a food or "walked".</div>'}
+function vSave(){const d=getDay(),p=P(),t=nowHM(),on=vParsed.on,rows=vParsed.rows;let n=0;
+ rows.forEach((r,i)=>{if(!on[i])return;n++;const [k,j]=r;
+  if(k==='weight'){const w=vParsed.weight;if(d.weight&&d.wAM==null&&d.wPM==null)d.wAM=d.weight;if(w.slot==='Night')d.wPM=Math.round(w.kg*10)/10;else d.wAM=Math.round(w.kg*10)/10;d.weight=d.wAM??d.wPM}
+  if(k==='sugar'){const s=vParsed.sugar[j];d.sugar.push({id:uid(),v:s.v,slot:s.slot,t})}
+  if(k==='food'){const f=vParsed.food[j];d.food.push({id:uid(),t,...f})}
+  if(k==='walk'){const kgv=d.weight||lastWeight()?.weight||75,w=vParsed.walk;d.walk={min:Math.round(w.min),steps:w.steps?Math.round(w.steps):null,kcal:Math.round(3.5*kgv*w.min/60)}}
+  if(k==='water')d.water=(d.water||0)+vParsed.water;
+  if(k==='med'){const id=vParsed.meds[j],m=p.meds.find(x=>x.id===id);const slot=(m.times||[]).find(tm=>!d.meds[id+'@'+tm])||(m.times||[])[0];if(slot)d.meds[id+'@'+slot]=t}});
+ if(!n){toast('Nothing selected');return}saveDay(d);closeSheet();toast(n+' item'+(n>1?'s':'')+' saved')}
+
 /* ================= actions ================= */
 let deferredInstall=null;
 const A={
@@ -721,6 +772,7 @@ const A={
  pick:(d,b)=>{b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));
   if(d.g==='mult'){st.mult={'½':.5,'1':1,'1½':1.5,'2':2}[d.v];paintFood();return}
   if(d.g==='wslot'){weightSheet(null,d.v);return}
+  if(d.g==='vlang'){LS.set('hd_vlang',d.v==='Malayalam'?'ml-IN':'en-IN');return}
   if(d.g==='meal'){st.meal=d.v;const sb=$('#sheet [data-act=savefood]');if(sb)sb.textContent='Add to '+d.v;return}
   st[d.g]=d.v},
  savesugar:()=>{const p=P(),v=num($('#sv').value);if(!v){toast('Enter a reading');return}
@@ -780,6 +832,13 @@ const A={
   if(FB&&FB.user){try{await Promise.all([...ids.map(id=>FB.fs.deleteDoc(FB.fs.doc(FB.db,'families','home','days',id))),...pids.map(id=>FB.fs.deleteDoc(FB.fs.doc(FB.db,'families','home','profiles',id)))])}catch(e){toast('Could not delete online data. Check your connection and try again.');return}}
   S.days={};if(all)S.profiles={};saveLocal();try{localStorage.removeItem('hd_sent')}catch(e){}
   closeSheet();st.date=today();st.tab='today';render();scrollTo(0,0);toast(all?'Everything cleared':'All entries cleared')},
+ voice:()=>{vParsed=null;voiceSheet()},
+ vstart:()=>vStart(),
+ vparse:async()=>{const t=$('#vtxt')?.value.trim();if(!t){toast('Say or type something first');return}if(rec){rec.stop();return}
+  const out=$('#vout');out.innerHTML='<div class="think"><span class="spin"></span>Understanding…</div>';
+  try{const o=await vParse(t);vConfirm(o)}catch(e){if($('#vout'))$('#vout').innerHTML=`<div class="note">${esc(aiErr(e))}</div>`;try{vConfirm(localParse(t))}catch(_){}}},
+ vtgl:(d,b)=>{const i=+d.i;vParsed.on[i]=!vParsed.on[i];b.classList.toggle('on',vParsed.on[i]);b.innerHTML=vParsed.on[i]?I.check:''},
+ vsave:()=>vSave(),
  signin:signIn,
  signout:()=>{FB&&FB.authLib.signOut(FB.auth)},
  print:()=>window.print(),
